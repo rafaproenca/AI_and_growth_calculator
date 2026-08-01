@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Catch-up growth after AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,600;0,700;1,400&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --green: #064D49;
+    --green-light: #C8D8D5;
+    --green-chart: #C4E0DB;
+    --blue-light: #F2F8FF;
+    --blue-mid: #B2CFED;
+    --blue-bright: #509EF0;
+    --blue-dark: #0B1525;
+    --chalk: #F6F6F6;
+    --gray-xlight: #ECECEC;
+    --gray-light: #D7D7D7;
+    --gray-mid: #606060;
+    --gray: #333333;
+    --red: #FF5957;
+    --pink-tint: #FFE5F6;
+    --amber: #C77D0A;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color: var(--gray); background: var(--blue-light); line-height: 1.5; }
+  h1, h2 { font-family: 'Newsreader', Georgia, 'Times New Roman', serif; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; color: var(--green); margin: 0; }
+  h1 { font-size: 28px; }
+  h2 { font-size: 17px; margin-bottom: 6px; line-height: 1.2; }
+  .topbar { padding: 24px 24px 16px; border-bottom: 1px solid var(--blue-mid); max-width: 1500px; margin: 0 auto; }
+  .topbar .sub { color: var(--gray-mid); font-size: 12.5px; margin-top: 6px; max-width: 950px; }
+  .callout { border-left: 3px solid var(--green); background: #fff; padding: 8px 14px; margin-top: 10px; font-size: 12px; color: var(--gray-mid); max-width: 950px; border-radius: 0 8px 8px 0; }
+  .layout { display: grid; grid-template-columns: 360px 1fr; gap: 18px; padding: 18px 24px 24px; max-width: 1500px; margin: 0 auto; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+  .layout > div { min-width: 0; }
+  .panel { background: #fff; border: 1px solid var(--gray-light); border-radius: 8px; padding: 16px; }
+  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--green); font-weight: 600; border-bottom: 1px solid var(--gray-xlight); padding-bottom: 5px; margin: 14px 0 8px; }
+  .section-title:first-child { margin-top: 0; }
+  .presets { display: flex; gap: 6px; margin-bottom: 10px; }
+  .preset-btn { flex: 1; background: #fff; border: 1px solid var(--gray-light); color: var(--gray); padding: 6px 4px; border-radius: 999px; font-size: 11.5px; cursor: pointer; font-family: inherit; }
+  .preset-btn:hover { border-color: var(--green); color: var(--green); }
+  .preset-btn.active { background: var(--green); color: #fff; border-color: var(--green); }
+  .slider-field { margin: 10px 0; background: var(--chalk); border-radius: 8px; padding: 10px 12px; }
+  .slider-field .row1 { display: flex; justify-content: space-between; align-items: baseline; }
+  .slider-field label { font-size: 12.5px; color: var(--gray); font-weight: 600; }
+  .slider-field label i { color: var(--gray-mid); }
+  .slider-field .val { font-size: 13px; font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; }
+  .slider-field .hint { font-size: 10.5px; color: var(--gray-mid); margin-top: 1px; line-height: 1.35; }
+  .slider-field input[type="range"] { width: 100%; accent-color: var(--green); margin-top: 4px; }
+  .derived { margin-top: 6px; padding: 6px 9px; border-radius: 6px; background: #fff; border: 1px solid var(--gray-xlight); color: var(--gray-mid); font-size: 10.5px; line-height: 1.35; }
+  .derived b { color: var(--green); }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; font-size: 12px; color: var(--green); font-weight: 600; }
+  details[open] summary { margin-bottom: 6px; }
+  .adv-field { display: grid; grid-template-columns: 1fr 84px; gap: 8px; align-items: center; margin: 7px 0; }
+  .adv-field label { font-size: 11.5px; color: var(--gray); }
+  .adv-field input { width: 100%; padding: 4px 6px; border: 1px solid var(--gray-light); border-radius: 4px; font-family: inherit; font-size: 12px; text-align: right; background: #fff; }
+  .buttonrow { display: flex; gap: 8px; margin-top: 14px; }
+  .reset-btn, .copy-btn { padding: 5px 10px; border-radius: 999px; font-size: 11.5px; cursor: pointer; font-family: inherit; }
+  .reset-btn { background: transparent; border: 1px solid var(--green); color: var(--green); }
+  .reset-btn:hover { background: var(--green); color: #fff; }
+  .copy-btn { background: var(--green); border: 1px solid var(--green); color: #fff; }
+  .copy-btn:hover { background: #0a6b65; }
+  .status { font-size: 10.5px; color: var(--gray-mid); min-height: 14px; margin-top: 6px; white-space: pre-wrap; }
+  .alert-error { display: none; background: #FFF5F5; border: 1px solid var(--red); color: #A03A36; border-radius: 8px; padding: 10px 14px; font-size: 12.5px; margin-bottom: 12px; }
+  .alert-warn { display: none; color: var(--amber); font-style: italic; font-size: 12px; margin-bottom: 10px; }
+  .headline { background: #fff; border: 1px solid var(--blue-mid); color: var(--gray); padding: 18px 22px; border-radius: 8px; margin-bottom: 14px; }
+  .headline.marginal { border-color: var(--green); }
+  .headline .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gray-mid); }
+  .headline .number { font-family: 'Newsreader', Georgia, serif; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; margin-top: 4px; color: var(--green); }
+  .headline.marginal .number { font-size: 32px; }
+  .headline .caption { font-size: 12.5px; color: var(--gray-mid); font-style: italic; margin-top: 6px; max-width: 760px; }
+  .subgrid { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--gray-xlight); display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; }
+  .subgrid .k { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--gray-mid); }
+  .subgrid .v { font-size: 20px; font-weight: 700; margin-top: 2px; color: var(--gray); font-variant-numeric: tabular-nums; }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .charts { grid-template-columns: 1fr; } }
+  .chart-panel { background: #fff; border: 1px solid var(--gray-light); border-radius: 8px; padding: 18px; min-width: 0; }
+  .chart-panel .cwrap { position: relative; height: 250px; }
+  .chart-note { font-size: 10.5px; color: var(--gray-mid); margin-top: 6px; line-height: 1.35; font-style: italic; }
+  .sens-h { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--green); font-weight: 600; margin: 10px 0 2px; }
+  table.sens { width: 100%; border-collapse: collapse; font-size: 11.5px; margin: 4px 0 8px; }
+  table.sens th, table.sens td { padding: 5px 6px; border-bottom: 1px solid var(--gray-xlight); text-align: right; font-variant-numeric: tabular-nums; }
+  table.sens th:first-child, table.sens td:first-child { text-align: left; }
+  table.sens th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gray-mid); font-weight: 600; }
+  table.sens tr.current td { background: var(--chalk); font-weight: 700; }
+  .mathbox { background: #fff; border: 1px solid var(--gray-light); border-radius: 8px; padding: 14px; margin-top: 14px; font-size: 13px; }
+  .formula { background: var(--chalk); padding: 8px 11px; border-left: 3px solid var(--green); font-family: 'SF Mono', Menlo, Consolas, monospace; font-size: 11.5px; margin: 7px 0; border-radius: 0 4px 4px 0; overflow-x: auto;}
+  .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  table.ftab { border-collapse: collapse; margin: 8px 0; font-size: 12px; }
+  table.ftab th, table.ftab td { border: 1px solid var(--gray-light); padding: 4px 12px; text-align: center; }
+  table.ftab th { background: var(--chalk); color: var(--green); font-weight: 600; }
+  .footer { max-width: 1500px; margin: 0 auto; padding: 12px 24px 28px; border-top: 1px solid var(--gray-light); font-size: 11.5px; color: var(--gray-mid); }
+  .footer a { color: var(--green); text-decoration: none; font-weight: 600; }
+  .footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>Catch-up growth after AI</h1>
+  <div class="sub">Suppose AI causes a large growth acceleration at the technological frontier, and developing countries get the same boost, just <i>D</i> years later. This calculator prices the gap that opens in between. Two inputs do most of the work: the frontier takeoff length <i>T</i> and the productive-adoption lag <i>D</i>. Both headline measures compare two paths for the same developing economy (boost on the frontier's schedule vs. boost <i>D</i> years later), so both are exactly zero at <i>D</i> = 0. The model prices this first phase and stops; the charts end at the window's edge.</div>
+  <div class="callout"><b>This is not an AI forecast.</b> The takeoff path is a scenario. The calculator makes the assumptions visible, then does the arithmetic. The right way to use it is to move the sliders, not to admire the central number.</div>
+</div>
+
+<div class="layout">
+
+  <!-- LEFT: CONTROLS -->
+  <div>
+    <div class="panel">
+      <div class="header-row"><h2>Parameters</h2></div>
+
+      <div class="section-title">Presets</div>
+      <div class="presets">
+        <button class="preset-btn" id="pb-fast" aria-pressed="false" onclick="applyPreset('fast')">Fast (T = 5)</button>
+        <button class="preset-btn" id="pb-base" aria-pressed="false" onclick="applyPreset('base')">Central (T = 15)</button>
+        <button class="preset-btn" id="pb-slow" aria-pressed="false" onclick="applyPreset('slow')">Slow (T = 30)</button>
+      </div>
+
+      <div class="section-title">The frontier takeoff</div>
+      <div class="slider-field">
+        <div class="row1"><label for="T">Takeoff length <i>T</i></label><span class="val" id="v-T"></span></div>
+        <input type="range" id="T" min="5" max="30" step="1" value="15" aria-label="Frontier takeoff length T in years">
+        <div class="hint">Years from the start of the frontier automation wave to the modeled growth endpoint. Not "years until AGI from today": <i>T</i> bundles falling machine costs with the slower business of deploying them across an economy. The central 15 gives digital sectors a few years and physical deployment roughly another decade.</div>
+      </div>
+      <div class="slider-field">
+        <div class="row1"><label for="fmax">Automation ceiling <i>f</i><sub>max</sub></label><span class="val" id="v-fmax"></span></div>
+        <input type="range" id="fmax" min="50" max="100" step="5" value="100" aria-label="Automation ceiling f max in percent">
+        <div class="hint">Share of the remaining human task mass that ever enters the automation wave. A scenario dial, not an estimate. 100% is the strong-takeoff case; lower it for persistent human-only, relational, or fixed-factor tasks.</div>
+      </div>
+      <div class="slider-field">
+        <div class="row1"><label for="gfull">Full-automation growth <i>g</i><sub>full</sub></label><span class="val" id="v-gfull"></span></div>
+        <input type="range" id="gfull" min="10" max="30" step="1" value="18" aria-label="Full automation growth benchmark in percent per year">
+        <div class="hint">Frontier growth conditional on complete automation: machines making machines, with nothing scarce left to slow them down. The 18% central follows Korinek and Suh (2024), who find a fully automated economy eventually settles into growth of approximately 18%/yr.</div>
+        <div class="derived">Implied endpoint growth inside the window, given <i>f</i><sub>max</sub>: <b id="d-gend">—</b></div>
+      </div>
+
+      <div class="section-title">The lag</div>
+      <div class="slider-field">
+        <div class="row1"><label for="D">Productive-adoption lag <i>D</i></label><span class="val" id="v-D"></span></div>
+        <input type="range" id="D" min="0" max="25" step="1" value="10" aria-label="Productive adoption lag D in years">
+        <div class="hint">Years the developing world runs behind the frontier's technology in productive use. Consumer AI arrives at app-store speed; <i>D</i> is the lag on machines in production. Comin and Mestieri's arrival differentials for digital-era technologies are 6 to 8 years, and the central 10 adds a few years for their intensity-of-use margin. See "Why the lag is long" below.</div>
+        <div class="derived">At a 3-year machine-cost halving time, this lag says the developing world faces a machine-to-labor cost ratio about <b id="d-wedge">—</b> less favorable than the frontier's (D = h·log₂ wedge).</div>
+      </div>
+
+      <div class="section-title">The window</div>
+      <div class="slider-field">
+        <div class="row1"><label for="H">Evaluation horizon <i>H</i></label><span class="val" id="v-H"></span></div>
+        <input type="range" id="H" min="10" max="40" step="1" value="25" aria-label="Evaluation horizon H in years">
+        <div class="hint">The accounting window for charts and totals. The central 25 is <i>T</i> + <i>D</i>: the frontier boost completes at year <i>T</i> and the lagged path receives the full boost at <i>T</i> + <i>D</i>, so this window covers exactly the period in which the lag opens the gap.</div>
+      </div>
+
+      <details>
+        <summary>Advanced assumptions</summary>
+        <div class="adv-field"><label for="g0">Frontier baseline growth g₀ (%/yr)</label><input type="number" id="g0" value="2.0" step="0.1" min="0" max="10" aria-label="Frontier baseline growth percent per year"></div>
+        <div class="adv-field"><label for="gP">Developing baseline growth ḡ<sub>P</sub> (%/yr)</label><input type="number" id="gP" value="2.5" step="0.1" min="-5" max="15" aria-label="Developing country baseline growth percent per year"></div>
+        <div class="adv-field"><label for="dep">Depreciation δ (%/yr)</label><input type="number" id="dep" value="5" step="0.5" min="0" max="25" aria-label="Depreciation delta percent per year"></div>
+        <div class="adv-field"><label for="N0">Covered population N₀ (millions)</label><input type="number" id="N0" value="5400" step="100" min="1" max="12000" aria-label="Covered population in millions"></div>
+        <div class="adv-field"><label for="popn">Population growth n (%/yr)</label><input type="number" id="popn" value="1.2" step="0.1" min="-3" max="5" aria-label="Population growth percent per year"></div>
+        <div class="adv-field"><label for="y0">Starting GDP/capita y₀ (USD)</label><input type="number" id="y0" value="4200" step="100" min="100" max="200000" aria-label="Starting GDP per capita in US dollars"></div>
+        <div class="adv-field"><label for="rho">Welfare discount ρ (%/yr)</label><input type="number" id="rho" value="0" step="0.5" min="0" max="15" aria-label="Welfare discount rate percent per year"></div>
+        <div class="adv-field"><label for="rdisc">Dollar discount r (%/yr)</label><input type="number" id="rdisc" value="4" step="0.5" min="0" max="15" aria-label="Dollar discount rate percent per year"></div>
+        <div class="adv-field"><label for="V">Welfare unit V (CG$ per log point)</label><input type="number" id="V" value="50000" step="5000" min="0" max="500000" aria-label="Welfare unit V in CG dollars per unit log income per person year"></div>
+        <div class="adv-field"><label for="daly">CG$ per DALY</label><input type="number" id="daly" value="100000" step="10000" min="0" aria-label="CG dollars per DALY"></div>
+        <div class="adv-field"><label for="dalyslife">DALYs per life</label><input type="number" id="dalyslife" value="33" step="1" min="1" aria-label="DALYs per life"></div>
+      </details>
+
+      <div class="buttonrow">
+        <button class="reset-btn" type="button" onclick="applyPreset('base')">Reset</button>
+        <button class="copy-btn" type="button" id="copy-btn">Copy assumptions</button>
+      </div>
+      <div class="status" id="copy-status" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: OUTPUTS -->
+  <div>
+    <div class="alert-error" id="alert-error"></div>
+    <div class="alert-warn" id="alert-warn"></div>
+
+    <div class="headline">
+      <div class="label">Income shortfall from delayed adoption, S(D), present value</div>
+      <div class="number" id="hl-number">—</div>
+      <div class="caption" id="hl-caption"></div>
+      <div class="subgrid">
+        <div><div class="k">welfare gap W(D), CG$</div><div class="v" id="hl-welfare">—</div></div>
+        <div><div class="k">≈ lives equivalent</div><div class="v" id="hl-lives">—</div></div>
+        <div><div class="k">× annual world GDP ($110T)</div><div class="v" id="hl-world">—</div></div>
+        <div><div class="k">income ratio at window's end</div><div class="v" id="hl-ratio">—</div></div>
+        <div><div class="k">annual income gap at window's end</div><div class="v" id="hl-annual">—</div></div>
+      </div>
+    </div>
+
+    <div class="headline marginal">
+      <div class="label">Value of one year faster adoption, S(D) − S(D−1)</div>
+      <div class="number" id="mg-number">—</div>
+      <div class="caption" id="mg-caption"></div>
+      <div class="subgrid">
+        <div><div class="k">welfare value, CG$</div><div class="v" id="mg-welfare">—</div></div>
+        <div><div class="k">≈ lives equivalent</div><div class="v" id="mg-lives">—</div></div>
+        <div><div class="k">× annual world GDP ($110T)</div><div class="v" id="mg-world">—</div></div>
+        <div><div class="k">share of the total shortfall</div><div class="v" id="mg-share">—</div></div>
+      </div>
+    </div>
+
+    <div class="charts">
+      <div class="chart-panel">
+        <h2>The automation wave a(t)</h2>
+        <div class="cwrap"><canvas id="chartA"></canvas></div>
+        <div class="chart-note">The frontier's automation progress a(t) runs from 0 to 1 over T years; the developing world runs the identical curve shifted right by D. Everything else in the calculator is computed from these two curves.</div>
+      </div>
+      <div class="chart-panel">
+        <h2>Growth rates</h2>
+        <div class="cwrap"><canvas id="chartGrowth"></canvas></div>
+        <div class="chart-note">Frontier growth interpolates from g₀ toward g_full as the wave completes. The two developing paths keep their own baseline ḡ_P and receive the same boost b(t), one of them D years late. The gap between them is what gets priced.</div>
+      </div>
+      <div class="chart-panel">
+        <h2>Developing-country income paths</h2>
+        <div class="cwrap"><canvas id="chartIncome"></canvas></div>
+        <div class="chart-note">GDP per capita, log scale. Both boosted paths dwarf the no-boost baseline: the lagged economy still gains enormously in absolute terms. The priced gap is the vertical distance between the two boosted paths.</div>
+      </div>
+      <div class="chart-panel">
+        <h2>The income ratio</h2>
+        <div class="cwrap"><canvas id="chartRatio"></canvas></div>
+        <div class="chart-note">No-lag path divided by lagged path. Once both have received the full boost, the ratio settles at e^(B·D) and stops widening. Nothing in the model closes it.</div>
+      </div>
+      <div class="chart-panel">
+        <h2>Cumulative welfare gap W (CG$)</h2>
+        <div class="cwrap"><canvas id="chartWelfare"></canvas></div>
+        <div class="chart-note">CG$ log-utility value of the income shortfall, cumulated over the window only. If the gap persists past the window, losses continue at the annual rate shown above. A floor, not a forecast.</div>
+      </div>
+      <div class="chart-panel">
+        <h2>Sensitivity checks</h2>
+        <div class="chart-note" style="margin-top:0">One assumption at a time; the horizon stays fixed, so slow-takeoff rows get no extra years to accumulate losses.</div>
+        <div class="sens-h">Adoption lag D</div>
+        <table class="sens">
+          <thead><tr><th>Lag</th><th>Shortfall S</th><th>Welfare W</th><th>End ratio</th></tr></thead>
+          <tbody id="sensD"></tbody>
+        </table>
+        <div class="sens-h">Linked cost-decline scenarios</div>
+        <div class="chart-note" style="margin-top:0">The same machine-cost decline sits inside both T and D, so faster declines compress both. These rows scale them together.</div>
+        <table class="sens">
+          <thead><tr><th>Scenario</th><th>T</th><th>D</th><th>Shortfall S</th><th>Welfare W</th></tr></thead>
+          <tbody id="sensLinked"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="mathbox" id="mathbox">
+      <details>
+        <summary>Explanation of the two headline measures</summary>
+        <p style="margin-top:10px"><b>The dollar measure, S(D), needs no philosophy.</b> Each year, take the dollar distance between the no-lag path and the lagged path, multiply by the covered population, and discount at r (default 4%). Starting income and ordinary developing-country growth cancel, because they are common to both paths. This is GDP arithmetic on the income the developing world would have had without the lag; the lagged path still gains enormously in absolute terms.</p>
+        <p><b>The welfare measure, W(D), adds one assumption.</b> A dollar matters more when you're poor, and log utility is the standard way to encode that: a 1% income gain is worth the same to anyone, rich or poor. Coefficient Giving prices that unit, 1% of income for one person for one year, at about CG$500 (V = CG$50,000 per log point). W(D) values the lagged path's shortfall in those units and is shown alongside the dollar figure. The second card prices one year faster adoption, S(D) − S(D−1) in dollars with the welfare equivalent alongside: the number philanthropy can actually act on, since T is set at the frontier and D is the movable dial.</p>
+      </details>
+      <details>
+        <summary>Where the growth acceleration comes from</summary>
+        <p style="margin-top:10px">Production is a continuum of necessary tasks, and machines gradually become able to perform more of them (Zeira 1998; Acemoglu–Restrepo 2018). The single moving piece is that the quality-adjusted cost of automation falls over time. Falling costs make more tasks profitable to automate at the frontier: that is the takeoff. The same falling costs cross the profitability threshold later in poorer economies: that is the lag.</p>
+        <p>The calculator summarizes the frontier's wave with a logistic path a(t) that runs from 0 to 1 over T years, caps it at the ceiling f<sub>max</sub>, and maps progress q(t) = f<sub>max</sub>·a(t) into growth by interpolating between two pinned endpoints:</p>
+        <div class="formula">g_F(t) + δ = (g₀ + δ)^(1−q(t)) · (g_full + δ)^q(t)</div>
+        <p>Under the central settings (g₀ = 2%, g_full = 18%, δ = 5%):</p>
+        <table class="ftab">
+          <tr><th>Progress q</th><td>0 (today)</td><td>0.5</td><td>0.75</td><td>1 (full automation)</td></tr>
+          <tr><th>Frontier growth</th><td>2%/yr</td><td>7.7%/yr</td><td>12.1%/yr</td><td>18%/yr</td></tr>
+        </table>
+        <p>The path is convex on purpose: capital reproduction gets more powerful as the human bottleneck shrinks, so late automation is worth more than early automation, and research feedbacks point the same way (Davidson et al. 2026). Whatever automation already exists is inside observed g₀, so today's machine-task share never needs a number. The endpoint actually reached inside the window is g_end + δ = (g₀+δ)^(1−f_max)·(g_full+δ)^f_max; with f<sub>max</sub> = 75% that is 12.1%, not 18%.</p>
+      </details>
+      <details>
+        <summary>Why the lag is long</summary>
+        <p style="margin-top:10px">D counts years behind the frontier's technology <i>in productive use</i>. What it does not count: consumer access. Chatbots reach Lagos at app-store speed, and none of that is lagged here. The recipe travels instantly; the kitchen does not. A firm automates a task once the machine does it more cheaply than a person, and that crossing arrives later in poor economies for a few reasons, compressed here into one dial:</p>
+        <p><b>1. Low wages make automation privately unattractive. This is the biggest one.</b> A robot that replaces one worker costs $50,000/yr to own and run. In Phoenix the worker costs $65,000, so automating makes $15,000 a year. In Lilongwe the worker costs $2,000, so automating loses $48,000 a year. Same robot, same software, rational managers on both sides. Adopting early at those wages would be a mistake, which is why the fix is cheaper machines and complementary investment, not robot mandates.</p>
+        <p><b>2. The gains are embodied and complementary to capital you already have.</b> Better robot brains are worth more if you own robots. Ideas travel free; embodiment must be bought, installed, powered, and staffed.</p>
+        <p><b>3. Machines are scarcity-priced during the boom and bought with scarce dollars.</b> Poor countries pay more per unit of capital even now (Caselli–Feyrer), and world capital flows uphill toward the frontier boom (the Lucas paradox), exactly when the periphery needs them.</p>
+        <p><b>4. Intensity of use is the quiet margin.</b> Identical 1910 textile machines produced 5 to 6 times more per worker in Lancashire than in Bombay. Comin and Mestieri (2018) find arrival lags have converged while intensity gaps widened, and running a 2030 machine at 2022 productivity is a lag of 8 years whatever the customs stamp says.</p>
+        <p>The cost-threshold model makes the central value concrete: if machine costs halve every h years, D = h·log₂(cost wedge). D = 10 with a three-year halving time is the claim that the developing world faces a machine-to-labor cost ratio about 10× less favorable than the frontier's. That is the number to argue with, and since unit-labor-cost gaps are much smaller than wage gaps, most of the wedge has to come from deployment frictions, not cheap labor.</p>
+      </details>
+      <details>
+        <summary>The model in equations, and what to be skeptical of</summary>
+        <p style="margin-top:10px">The frontier's automation progress is a rescaled logistic that starts at 0 and reaches 1 exactly at T:</p>
+        <div class="formula">a(t) = [σ(6(t/T − 1/2)) − σ(−3)] / [σ(3) − σ(−3)],   q(t) = f_max · a(t)</div>
+        <p>Frontier growth follows the geometric interpolation above, and the AI boost is the excess over baseline:</p>
+        <div class="formula">b(t) = g_F(t) − g₀,   b(t) = 0 before the takeoff</div>
+        <p>Both developing paths keep their own baseline ḡ_P and start from the same observed income y₀. One receives the boost undelayed, the other D years later, so the log gap at any date is the slice of the boost one path has received and the other has not:</p>
+        <div class="formula">ln( y⁰(t) / yᴰ(t) ) = ∫ b(s) ds over s ∈ [t−D, t]</div>
+        <p>Once both paths have the full boost B = g_end − g₀, the ratio settles at e^(B·D). Centrally B = 16 points and D = 10 years, so e^1.6 = 4.95. The two headline measures integrate the gap over the window, with population N(t) = N₀e^(nt):</p>
+        <div class="formula">S(D) = ∫ N(t) · [ y⁰(t) − yᴰ(t) ] · e^(−rt) dt      W(D) = V ∫ N(t) · ln( y⁰(t)/yᴰ(t) ) · e^(−ρt) dt</div>
+        <p><b>Be skeptical of:</b> (i) g_full = 18% is a benchmark, not an estimate; theory says such rates are possible, no paper says they are likely. (ii) f<sub>max</sub> is a scenario dial; the evidence does not say whether the economically relevant ceiling is 60%, 90%, or 100%. (iii) One dial carries several margins: arrival, profitability, installation, and intensity of use are different things, and a permanent intensity shortfall acts like a lower ceiling, which no value of D can express. (iv) Historical adoption lags come from technologies with ordinary payoffs; a growth explosion changes the incentives radically, in a direction that is not obvious. (v) There is no general equilibrium: trade, capital flows, migration, and ownership of AI capital could all narrow or widen the gap. (vi) Nothing is claimed past the window. Full derivations and calibration: the technical note.</p>
+      </details>
+      <details>
+        <summary>About the presets</summary>
+        <p style="margin-top:10px">The presets set the takeoff length T and the window H = T + D, holding the lag at its central 10 years. <b>Fast (T = 5)</b> takes the short-digital-phase arguments at face value: METR's task-horizon doubling times of four to seven months, and forecasts like Clark's 60%-plus on automated AI R&amp;D by end-2028. <b>Central (T = 15)</b> is the technical note's story: AI R&amp;D and software-heavy sectors move within a few years, while capital construction, power, logistics, regulation, and organizational change take roughly another decade. <b>Slow (T = 30)</b> puts more weight on those physical and institutional margins. One caution from the note: the same machine-cost decline sits inside both T and D, so a very fast takeoff combined with a very long lag needs an implausibly large cost wedge. The linked-scenarios table above scales the two together for that reason.</p>
+      </details>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  Model and calibration: "AI takeoff and the adoption lag," technical note, draft July 2026. Welfare unit: CG$ log-utility, 1% of income for one person for one year ≈ CG$500. <a href="#mathbox">Methodology: the model in equations →</a>
+</div>
+
+<script>
+const WORLD_GDP = 110e12;
+
+const SLIDERS = ['T','D','H','fmax','gfull'];
+const ADV = ['g0','gP','dep','N0','popn','y0','rho','rdisc','V','daly','dalyslife'];
+
+const PRESETS = {
+  fast: { T:5,  D:10, H:15 },
+  base: { T:15, D:10, H:25 },
+  slow: { T:30, D:10, H:40 }
+};
+
+const ADV_DEFAULTS = { g0:2.0, gP:2.5, dep:5, N0:5400, popn:1.2, y0:4200, rho:0, rdisc:4, V:50000, daly:100000, dalyslife:33 };
+
+function applyPreset(name) {
+  const p = PRESETS[name];
+  for (const k of Object.keys(p)) document.getElementById(k).value = p[k];
+  if (name === 'base') for (const k of Object.keys(ADV_DEFAULTS)) document.getElementById(k).value = ADV_DEFAULTS[k];
+  for (const b of ['fast','base','slow']) {
+    const btn = document.getElementById('pb-'+b);
+    btn.classList.toggle('active', b === name);
+    btn.setAttribute('aria-pressed', b === name ? 'true' : 'false');
+  }
+  recompute();
+}
+
+function getP() {
+  const raw = {};
+  for (const k of [...SLIDERS, ...ADV]) raw[k] = parseFloat(document.getElementById(k).value);
+  return {
+    T: raw.T, D: raw.D, H: raw.H,
+    fmax: raw.fmax/100, gfull: raw.gfull/100,
+    g0: raw.g0/100, gP: raw.gP/100, dep: raw.dep/100,
+    N0: raw.N0*1e6, n: raw.popn/100, y0: raw.y0,
+    rho: raw.rho/100, r: raw.rdisc/100, V: raw.V,
+    daly: raw.daly, dalyslife: raw.dalyslife
+  };
+}
+
+const sig = u => 1/(1+Math.exp(-u));
+const SLO = sig(-3), SHI = sig(3);
+
+// a(t): rescaled logistic, 0 at t<=0, 1 at t>=T  (technical note, eq. 7)
+function aOf(t, T) {
+  if (t <= 0) return 0;
+  if (t >= T) return 1;
+  return (sig(6*(t/T - 0.5)) - SLO) / (SHI - SLO);
+}
+
+// AI growth boost b(t) = gF(t) - g0, geometric interpolation (eqs. 11, 13)
+function bOf(t, p) {
+  if (t <= 0) return 0;
+  const q = p.fmax * aOf(t, p.T);
+  const g = Math.exp((1-q)*Math.log(p.g0+p.dep) + q*Math.log(p.gfull+p.dep)) - p.dep;
+  return g - p.g0;
+}
+
+function gEnd(p) {
+  return Math.exp((1-p.fmax)*Math.log(p.g0+p.dep) + p.fmax*Math.log(p.gfull+p.dep)) - p.dep;
+}
+
+// Simulate the two developing-country paths for a given lag Dlag.
+// 120 midpoint steps per year (note, footnote 17).
+function simulate(p, Dlag, keepSeries) {
+  const dt = 1/120, steps = Math.round(p.H/dt);
+  let yA = p.y0, yB = p.y0;   // A: no-lag path y0(t); B: lagged path yD(t)
+  let W = 0, S = 0;
+  const yrs=[], aF=[], aP=[], gF=[], gNo=[], gLag=[], incNo=[], incLag=[], incBase=[], ratio=[], cw=[];
+  const pushYear = (t) => {
+    if (!keepSeries) return;
+    yrs.push(Math.round(t));
+    aF.push(aOf(t, p.T)*100);
+    aP.push(aOf(t - Dlag, p.T)*100);
+    gF.push((p.g0 + bOf(t, p))*100);
+    gNo.push((p.gP + bOf(t, p))*100);
+    gLag.push((p.gP + bOf(t - Dlag, p))*100);
+    incNo.push(yA); incLag.push(yB);
+    incBase.push(p.y0 * Math.exp(p.gP*t));
+    ratio.push(yA/yB);
+    cw.push(W);
+  };
+  for (let i = 0; i < steps; i++) {
+    const t = i*dt;
+    if (Math.abs(t - Math.round(t)) < 1e-9) pushYear(t);
+    const tm = t + dt/2;
+    const gA = p.gP + bOf(tm, p);
+    const gB = p.gP + bOf(tm - Dlag, p);
+    const N = p.N0 * Math.exp(p.n*tm);
+    const yAm = yA * Math.exp(gA*dt/2), yBm = yB * Math.exp(gB*dt/2);
+    W += p.V * N * Math.log(yAm/yBm) * Math.exp(-p.rho*tm) * dt;
+    S += N * (yAm - yBm) * Math.exp(-p.r*tm) * dt;
+    yA *= Math.exp(gA*dt); yB *= Math.exp(gB*dt);
+  }
+  pushYear(p.H);
+  const NH = p.N0 * Math.exp(p.n*p.H);
+  return { yrs, aF, aP, gF, gNo, gLag, incNo, incLag, incBase, ratio, cw, W, S,
+           ratioEnd: yA/yB, dollarAnnualEnd: NH * (yA - yB) };
+}
+
+function fmtT(x) {
+  const a = Math.abs(x);
+  if (a >= 1e15) return '$' + (a/1e15).toFixed(2) + ' quadrillion';
+  if (a >= 1e12) return '$' + (a/1e12 >= 100 ? Math.round(a/1e12).toLocaleString() : (a/1e12).toFixed(1)) + ' trillion';
+  if (a >= 1e9) return '$' + (a/1e9).toFixed(1) + 'B';
+  return '$' + Math.round(a).toLocaleString();
+}
+function fmtShort(x, prefix) {
+  const a = Math.abs(x);
+  if (a >= 1e15) return prefix + (a/1e15).toFixed(1) + 'Q';
+  if (a >= 1e12) return prefix + (a/1e12).toFixed(a >= 1e13 ? 0 : 1) + 'T';
+  if (a >= 1e9) return prefix + (a/1e9).toFixed(0) + 'B';
+  return prefix + Math.round(a).toLocaleString();
+}
+function fmtCount(x) {
+  const a = Math.abs(x);
+  if (a >= 1e9) return (a/1e9).toFixed(2) + ' billion';
+  if (a >= 1e6) return (a/1e6).toFixed(1) + ' million';
+  if (a >= 1e3) return (a/1e3).toFixed(0) + 'K';
+  return a.toFixed(0);
+}
+function fmtGDP(x) {
+  if (x >= 1e6) return '$' + (x/1e6).toFixed(1) + 'M';
+  if (x >= 1e3) return '$' + (x/1e3).toFixed(0) + 'K';
+  return '$' + x.toFixed(0);
+}
+const fmtX = r => r >= 100 ? Math.round(r) + '×' : r.toFixed(1) + '×';
+const fmtPct = x => (x*100).toFixed(1) + '%';
+
+let charts = {};
+function mkChart(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart(document.getElementById(id), cfg); }
+
+// Brand palette (CG 2025 guide): frontier/reference = Blue Mid; lagged developing path = Green;
+// no-lag counterfactual = Blue Bright, dashed; no-boost baseline = gray, dotted; the widening ratio = Red.
+const C = { frontier:'#B2CFED', lagged:'#064D49', nolag:'#509EF0', baseline:'#9AA4AD', red:'#FF5957' };
+const base = { responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+  plugins:{ legend:{position:'top', align:'start', labels:{font:{size:10.5, family:"'Instrument Sans', 'Inter', sans-serif"}, boxWidth:18, color:'#606060'}} },
+  elements:{ point:{radius:0}, line:{borderWidth:2.4, tension:0.15} } };
+const tickStyle = { font:{size:10.5, family:"'Instrument Sans', 'Inter', sans-serif"}, color:'#606060' };
+
+function checkAlerts(p) {
+  const err = document.getElementById('alert-error');
+  const warn = document.getElementById('alert-warn');
+  let errMsg = '', warnMsg = '';
+  if (p.gfull <= p.g0) {
+    errMsg = 'g_full (' + fmtPct(p.gfull) + ') is at or below baseline frontier growth g₀ (' + fmtPct(p.g0) + '): there is no acceleration to delay, and both measures are zero or negative. Raise g_full or lower g₀.';
+  } else if (p.g0 + p.dep <= 0 || p.gfull + p.dep <= 0) {
+    errMsg = 'The gross-growth terms g + δ must be positive for the interpolation to be defined. Check g₀, g_full, and δ.';
+  } else if (!(p.N0 > 0) || !(p.y0 > 0)) {
+    errMsg = 'Population and starting income must be positive.';
+  }
+  if (!errMsg) {
+    if (p.D === 0) {
+      warnMsg = 'D = 0: the two paths are identical, so S and W are exactly zero by construction. Drag D up to see the stakes.';
+    } else if (p.D >= p.H) {
+      warnMsg = 'D ≥ H: the lagged path receives none of the boost inside the window, so the whole gap comes from the no-lag path pulling away.';
+    } else if (p.T <= 8 && p.D >= 15) {
+      warnMsg = 'Fast takeoff plus long lag is an internally strained corner: the same machine-cost decline sits inside both T and D, so this combination needs an implausibly large cost wedge (technical note, §1.2).';
+    }
+  }
+  err.textContent = errMsg; err.style.display = errMsg ? 'block' : 'none';
+  warn.textContent = warnMsg; warn.style.display = warnMsg ? 'block' : 'none';
+  return !errMsg;
+}
+
+function renderSensitivities(p, current) {
+  const lags = [0, 5, 10, 15, 20];
+  if (Number.isInteger(p.D) && !lags.includes(p.D)) { lags.push(p.D); lags.sort((a,b)=>a-b); }
+  document.getElementById('sensD').innerHTML = lags.map(L => {
+    const r = (L === p.D) ? current : simulate(p, L, false);
+    const cls = (L === p.D) ? ' class="current"' : '';
+    return '<tr'+cls+'><td>'+L+' yrs</td><td>'+fmtShort(r.S,'$')+'</td><td>'+fmtShort(r.W,'CG$')+'</td><td>'+r.ratioEnd.toFixed(2)+'×</td></tr>';
+  }).join('');
+
+  const linked = [
+    { name:'Fast cost decline', T:8,  D:5 },
+    { name:'Central',           T:15, D:10 },
+    { name:'Slow cost decline', T:30, D:20 }
+  ];
+  document.getElementById('sensLinked').innerHTML = linked.map(sc => {
+    const r = simulate({...p, T: sc.T}, sc.D, false);
+    const cls = (sc.T === p.T && sc.D === p.D) ? ' class="current"' : '';
+    return '<tr'+cls+'><td>'+sc.name+'</td><td>'+sc.T+'y</td><td>'+sc.D+'y</td><td>'+fmtShort(r.S,'$')+'</td><td>'+fmtShort(r.W,'CG$')+'</td></tr>';
+  }).join('');
+}
+
+function recompute() {
+  const raw = {};
+  for (const k of SLIDERS) raw[k] = parseFloat(document.getElementById(k).value);
+  document.getElementById('v-T').textContent = raw.T + ' yrs';
+  document.getElementById('v-D').textContent = raw.D + ' yrs';
+  document.getElementById('v-H').textContent = raw.H + ' yrs';
+  document.getElementById('v-fmax').textContent = raw.fmax + '%';
+  document.getElementById('v-gfull').textContent = raw.gfull + '%/yr';
+
+  const p = getP();
+  const ok = checkAlerts(p);
+
+  const wedge = Math.pow(2, p.D/3);
+  document.getElementById('d-wedge').textContent = p.D <= 0 ? '1×' : '~' + (wedge >= 10 ? Math.round(wedge) : wedge.toFixed(1)) + '×';
+  document.getElementById('d-gend').textContent = ok ? (gEnd(p)*100).toFixed(1) + '%/yr' : '—';
+  if (!ok) return;
+
+  const o = simulate(p, p.D, true);
+  const m = simulate(p, Math.max(p.D - 1, 0), false);
+  const margW = o.W - m.W, margS = o.S - m.S;
+  const perLife = p.daly * p.dalyslife;
+
+  document.getElementById('hl-number').textContent = fmtT(o.S);
+  document.getElementById('hl-caption').textContent =
+    'Present value, at r = ' + (p.r*100).toFixed(0) + '%, of developing-country income not realized over the ' + p.H + '-year window because the boost arrives ' + p.D + ' years late (takeoff length T = ' + p.T + ' yrs). Counts nothing past the window, and nothing in the model closes the gap afterward.';
+  document.getElementById('hl-welfare').textContent = 'CG' + fmtShort(o.W, '$');
+  document.getElementById('hl-lives').textContent = fmtCount(o.W / perLife);
+  document.getElementById('hl-world').textContent = fmtX(o.S / WORLD_GDP);
+  document.getElementById('hl-ratio').textContent = fmtX(o.ratioEnd);
+  document.getElementById('hl-annual').textContent = fmtShort(o.dollarAnnualEnd, '$') + '/yr';
+
+  document.getElementById('mg-number').textContent = fmtT(margS);
+  document.getElementById('mg-caption').textContent = p.D === 0
+    ? 'Undefined at D = 0: there is no lag left to shrink.'
+    : 'Income recovered by shrinking the lag from ' + p.D + ' to ' + (p.D - 1) + ' years, everything else held fixed. T is set at the frontier; D is the dial philanthropy and policy can plausibly move.';
+  document.getElementById('mg-welfare').textContent = 'CG' + fmtShort(margW, '$');
+  document.getElementById('mg-lives').textContent = fmtCount(margW / perLife);
+  document.getElementById('mg-world').textContent = fmtX(margS / WORLD_GDP);
+  document.getElementById('mg-share').textContent = o.S > 0 ? (100*margS/o.S).toFixed(0) + '%' : '—';
+
+  renderSensitivities(p, o);
+
+  mkChart('chartA', { type:'line',
+    data:{ labels:o.yrs, datasets:[
+      { label:'Frontier a(t)', data:o.aF, borderColor:C.frontier },
+      { label:'Developing world a(t−D)', data:o.aP, borderColor:C.lagged } ]},
+    options:{ ...base, scales:{ y:{ title:{display:true,text:'% of the wave completed',font:{size:10}, color:'#606060'}, min:0, max:100, ticks:{...tickStyle, callback:v=>v+'%'}, grid:{color:'#ECECEC'} },
+      x:{ title:{display:true,text:'years from takeoff start',font:{size:10}, color:'#606060'}, ticks:{...tickStyle,maxTicksLimit:9}, grid:{display:false} } },
+      plugins:{ ...base.plugins, tooltip:{ callbacks:{ label:c=>c.dataset.label+': '+c.parsed.y.toFixed(0)+'%' } } } }
+  });
+
+  mkChart('chartGrowth', { type:'line',
+    data:{ labels:o.yrs, datasets:[
+      { label:'Frontier g_F(t)', data:o.gF, borderColor:C.frontier },
+      { label:'Developing, lagged boost', data:o.gLag, borderColor:C.lagged },
+      { label:'Developing, no-lag boost', data:o.gNo, borderColor:C.nolag, borderDash:[6,3] } ]},
+    options:{ ...base, scales:{ y:{ title:{display:true,text:'%/yr',font:{size:10}, color:'#606060'}, ticks:tickStyle, grid:{color:'#ECECEC'} },
+      x:{ title:{display:true,text:'years from takeoff start',font:{size:10}, color:'#606060'}, ticks:{...tickStyle,maxTicksLimit:9}, grid:{display:false} } },
+      plugins:{ ...base.plugins, tooltip:{ callbacks:{ label:c=>c.dataset.label+': '+c.parsed.y.toFixed(1)+'%/yr' } } } }
+  });
+
+  mkChart('chartIncome', { type:'line',
+    data:{ labels:o.yrs, datasets:[
+      { label:'No-boost baseline', data:o.incBase, borderColor:C.baseline, borderDash:[2,4], borderWidth:1.8 },
+      { label:'Boost, no lag', data:o.incNo, borderColor:C.nolag, borderDash:[6,3] },
+      { label:'Boost after D years', data:o.incLag, borderColor:C.lagged } ]},
+    options:{ ...base, scales:{ y:{ type:'logarithmic', ticks:{ ...tickStyle, maxTicksLimit:6, callback:v=>fmtGDP(v) }, grid:{color:'#ECECEC'} },
+      x:{ title:{display:true,text:'years from takeoff start',font:{size:10}, color:'#606060'}, ticks:{...tickStyle,maxTicksLimit:9}, grid:{display:false} } },
+      plugins:{ ...base.plugins, tooltip:{ callbacks:{ label:c=>c.dataset.label+': '+fmtGDP(c.parsed.y) } } } }
+  });
+
+  mkChart('chartRatio', { type:'line',
+    data:{ labels:o.yrs, datasets:[
+      { label:'No-lag ÷ lagged income', data:o.ratio, borderColor:C.red, backgroundColor:'rgba(255,229,246,0.65)', fill:true } ]},
+    options:{ ...base, scales:{ y:{ min:1, ticks:{ ...tickStyle, callback:v=>fmtX(v) }, grid:{color:'#ECECEC'} },
+      x:{ title:{display:true,text:'years from takeoff start',font:{size:10}, color:'#606060'}, ticks:{...tickStyle,maxTicksLimit:9}, grid:{display:false} } },
+      plugins:{ ...base.plugins, tooltip:{ callbacks:{ label:c=>c.dataset.label+': '+fmtX(c.parsed.y) } } } }
+  });
+
+  mkChart('chartWelfare', { type:'line',
+    data:{ labels:o.yrs, datasets:[
+      { label:'Cumulative W(D), CG$', data:o.cw, borderColor:C.lagged, backgroundColor:'rgba(196,224,219,0.55)', fill:true } ]},
+    options:{ ...base, scales:{ y:{ ticks:{ ...tickStyle, callback:v=>fmtT(v) }, grid:{color:'#ECECEC'} },
+      x:{ title:{display:true,text:'years from takeoff start',font:{size:10}, color:'#606060'}, ticks:{...tickStyle,maxTicksLimit:9}, grid:{display:false} } },
+      plugins:{ ...base.plugins, tooltip:{ callbacks:{ label:c=>c.dataset.label+': '+fmtT(c.parsed.y)+' ('+fmtX(c.parsed.y/WORLD_GDP)+' world GDP)' } } } }
+  });
+
+  console.log('recompute ok:', 'S=', fmtT(o.S), 'W=', fmtT(o.W), 'margS=', fmtT(margS), 'margW=', fmtT(margW), 'ratioEnd=', fmtX(o.ratioEnd));
+}
+
+async function copyAssumptions() {
+  const p = getP();
+  const o = simulate(p, p.D, false);
+  const m = simulate(p, Math.max(p.D - 1, 0), false);
+  const text = [
+    'Catch-up growth after AI — assumptions',
+    'Productive-adoption lag D: ' + p.D + ' years',
+    'Frontier takeoff length T: ' + p.T + ' years',
+    'Automation ceiling f_max: ' + (p.fmax*100).toFixed(0) + '% of remaining tasks',
+    'Frontier growth: ' + (p.g0*100).toFixed(1) + '% baseline, ' + (p.gfull*100).toFixed(0) + '% at full automation, ' + (gEnd(p)*100).toFixed(1) + '% implied endpoint',
+    'Evaluation horizon H: ' + p.H + ' years',
+    'Developing baseline growth: ' + (p.gP*100).toFixed(1) + '%/yr; depreciation: ' + (p.dep*100).toFixed(1) + '%',
+    'Covered population: ' + (p.N0/1e9).toFixed(1) + ' billion, growing ' + (p.n*100).toFixed(1) + '%/yr; starting GDP/capita: $' + p.y0.toLocaleString(),
+    'Discounts: dollar r = ' + (p.r*100).toFixed(1) + '%, welfare rho = ' + (p.rho*100).toFixed(1) + '%; V = CG$' + p.V.toLocaleString() + ' per log point',
+    'Outputs: S(D) = ' + fmtT(o.S) + '; W(D) = CG' + fmtT(o.W) + '; one year faster: ' + fmtT(o.S - m.S) + ' (CG' + fmtT(o.W - m.W) + '); end income ratio ' + o.ratioEnd.toFixed(2) + 'x'
+  ].join('\n');
+  const status = document.getElementById('copy-status');
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = 'Assumptions and outputs copied.';
+  } catch (_) {
+    status.textContent = text;
+  }
+  clearTimeout(window.__statusTimer);
+  window.__statusTimer = setTimeout(() => { status.textContent = ''; }, 6000);
+}
+
+for (const k of [...SLIDERS, ...ADV]) document.getElementById(k).addEventListener('input', recompute);
+document.getElementById('copy-btn').addEventListener('click', copyAssumptions);
+document.getElementById('pb-base').classList.add('active');
+document.getElementById('pb-base').setAttribute('aria-pressed', 'true');
+recompute();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:Georgia,serif;margin:8px;color:#17212b;background:#fff}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font:600 13px ui-sans-serif,system-ui}
+input[type=range]{width:150px;accent-color:#064D49}
+button{border:1px solid #064D49;background:#fff;color:#064D49;border-radius:6px;padding:3px 9px;cursor:pointer;font:600 12px ui-sans-serif}
+button.on{background:#064D49;color:#fff}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+@media(max-width:640px){.panels{grid-template-columns:1fr}}
+canvas{width:100%;height:250px;display:block}
+.t{font:700 12px ui-sans-serif;color:#064D49;text-align:center;margin-top:4px}
+.cap{font-size:11.5px;color:#5f6b76;margin-top:6px}
+</style></head><body>
+<div class="row">Takeoff length T: <input id="T" type="range" min="5" max="30" step="1" value="15"><output id="To"></output>
+<span>Presets:</span><button data-t="5">Fast</button><button data-t="15" class="on">Central</button><button data-t="30">Slow</button>
+Ceiling f<sub>max</sub>: <input id="F" type="range" min="50" max="100" step="5" value="100"><output id="Fo"></output>
+Full-automation growth g<sub>full</sub>: <input id="G" type="range" min="10" max="30" step="1" value="18"><output id="Go"></output></div>
+<div class="panels">
+<div><div class="t">1a. The automation share f</div><canvas id="c1"></canvas></div>
+<div><div class="t">1b. The growth rate it implies</div><canvas id="c2"></canvas></div>
+</div>
+<div class="cap"><b>What this shows:</b> falling machine costs push the share of automated tasks up an S-curve (left), and the model turns that share into a frontier growth rate (right). The relationship is log-linear, so equal steps in f <i>multiply</i> growth by equal factors: every 10 points of automation multiplies gross growth by about 1.13. Ten points early looks like noise; ten points late is an explosion. That is why the growth curve bends upward, and why the takeoff feels slow, then sudden. <i>Linked to the other calculators on this page: T, f</i><sub>max</sub><i>, and g</i><sub>full</sub><i> stay in sync wherever you change them. The g</i><sub>full</sub><i> default of 18%/yr follows Korinek and Suh (2024), who find a fully automated economy eventually settles into growth of approximately 18% per year.</i></div>
+<script>
+const sig=x=>1/(1+Math.exp(-x));
+function aOf(t,T){if(t<=0)return 0;if(t>=T)return 1;const lo=sig(-3),hi=sig(3);return (sig(6*(t/T-0.5))-lo)/(hi-lo);}
+function gF(t,T,fm,gfullPct){const q=Math.min(1,fm*aOf(t,T));return Math.exp((1-q)*Math.log(.07)+q*Math.log(gfullPct/100+.05))-.05;}
+const c1=document.getElementById('c1'),c2=document.getElementById('c2'),Ti=document.getElementById('T'),Fi=document.getElementById('F'),Gi=document.getElementById('G');
+
+// --- shared state: keeps T, f_max, and g_full in sync with the other embedded calculators on the page ---
+const SHARED_KEY='catchup_shared_v1';
+function readShared(){try{return JSON.parse(localStorage.getItem(SHARED_KEY)||'{}');}catch(e){return {};}}
+function writeShared(patch){const next=Object.assign({},readShared(),patch);try{localStorage.setItem(SHARED_KEY,JSON.stringify(next));}catch(e){}try{bc&&bc.postMessage(next);}catch(e){}}
+let bc=null;try{bc=new BroadcastChannel('catchup-widgets');}catch(e){}
+function applyShared(s){
+  if(typeof s.T==='number'&&+Ti.value!==s.T)Ti.value=s.T;
+  if(typeof s.fmax==='number'&&+Fi.value!==s.fmax)Fi.value=s.fmax;
+  if(typeof s.gfull==='number'&&+Gi.value!==s.gfull)Gi.value=s.gfull;
+}
+
+function axes(x,W,H,ymax,fmt,ylab){const L=54,R=W-10,Tp=14,B=H-38;
+const X=t=>L+t/35*(R-L),Y=v=>B-(v/ymax)*(B-Tp);
+x.strokeStyle='#d9ddd9';x.fillStyle='#5f6b76';x.font='10.5px ui-sans-serif';x.textAlign='right';
+for(let v=0;v<=ymax+1e-9;v+=(ymax===1?.25:.05)){x.beginPath();x.moveTo(L,Y(v));x.lineTo(R,Y(v));x.stroke();x.fillText(fmt(v),L-5,Y(v)+4);}
+x.textAlign='center';for(let t=0;t<=35;t+=10)x.fillText(t,X(t),B+13);
+x.fillText('years since takeoff begins',(L+R)/2,B+28);
+x.save();x.translate(11,(Tp+B)/2);x.rotate(-Math.PI/2);x.fillText(ylab,0,0);x.restore();
+return {X,Y,L,Tp,B};}
+function draw(){const T=+Ti.value,fm=+Fi.value/100,gfullPct=+Gi.value;
+document.getElementById('To').textContent=' '+T+'y';document.getElementById('Fo').textContent=' '+Fi.value+'%';
+document.getElementById('Go').textContent=' '+Gi.value+'%/yr';
+document.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.t===T));
+const dpr=devicePixelRatio||1;
+for(const [cv,mode] of [[c1,'f'],[c2,'g']]){
+const W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
+const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+if(mode==='f'){const A=axes(x,W,H,1,v=>(v*100)+'%','share of tasks automated (%)');
+x.strokeStyle='#064D49';x.lineWidth=2.5;x.beginPath();
+for(let t=0;t<=35;t+=.1){const p=[A.X(t),A.Y(fm*aOf(t,T))];t?x.lineTo(...p):x.moveTo(...p);}x.stroke();
+x.setLineDash([4,4]);x.strokeStyle='#b45b2a';x.beginPath();x.moveTo(A.X(T),A.Tp);x.lineTo(A.X(T),A.B);x.stroke();x.setLineDash([]);
+}else{const ymax=Math.max(.22,gfullPct/100+.02);const A=axes(x,W,H,ymax,v=>Math.round(v*100)+'%','frontier growth (%/yr)');
+x.strokeStyle='#064D49';x.lineWidth=2.5;x.beginPath();
+for(let t=0;t<=35;t+=.1){const p=[A.X(t),A.Y(gF(t,T,fm,gfullPct))];t?x.lineTo(...p):x.moveTo(...p);}x.stroke();
+const ge=gF(T+1,T,fm,gfullPct);x.fillStyle='#064D49';x.font='700 11px ui-sans-serif';x.textAlign='left';
+x.fillText((ge*100).toFixed(1)+'%/yr',A.L+6,A.Y(ge)-6);}}}
+Ti.addEventListener('input',()=>{draw();writeShared({T:+Ti.value});});
+Fi.addEventListener('input',()=>{draw();writeShared({fmax:+Fi.value});});
+Gi.addEventListener('input',()=>{draw();writeShared({gfull:+Gi.value});});
+document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{Ti.value=b.dataset.t;draw();writeShared({T:+Ti.value});}));
+addEventListener('resize',draw);
+window.addEventListener('storage',(e)=>{if(e.key===SHARED_KEY){applyShared(readShared());draw();}});
+if(bc) bc.onmessage=(e)=>{applyShared(e.data||{});draw();};
+(function init(){
+  const seeded=Object.assign({T:15,fmax:100,gfull:18},readShared());
+  writeShared(seeded);
+  applyShared(seeded);
+})();
+draw();
+</script></body></html>

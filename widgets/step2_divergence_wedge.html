@@ -1,0 +1,70 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:Georgia,serif;margin:8px;color:#17212b;background:#fff}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font:600 12.5px ui-sans-serif,system-ui}
+input[type=range]{width:110px;accent-color:#064D49}
+canvas{width:100%;height:290px;display:block;margin-top:6px}
+.cap{font-size:11.5px;color:#5f6b76;margin-top:4px}
+.leg{font:600 12px ui-sans-serif;margin-top:4px}
+.leg span{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin:0 5px 0 12px}
+.leg b{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin:0 5px 0 12px}
+</style></head><body>
+<div class="row">Lag D: <input id="D" type="range" min="0" max="25" value="10"><output id="Do"></output>
+Takeoff T: <input id="T" type="range" min="5" max="30" value="15"><output id="To"></output>
+Frontier baseline G: <input id="G" type="range" min="0" max="5" step="0.5" value="2"><output id="Go"></output>
+Non-frontier baseline g: <input id="P" type="range" min="0" max="6" step="0.5" value="2.5"><output id="Po"></output></div>
+<canvas id="c"></canvas>
+<div class="leg"><span style="background:#064D49"></span>frontier: G + b(t)<span style="background:#b45b2a"></span>non-frontier: g + b(t−D)<b style="background:rgba(180,91,42,.25)"></b>frontier faster<b style="background:rgba(6,77,73,.18)"></b>non-frontier faster</div>
+<div class="cap"><b>What this shows:</b> each economy keeps its own baseline growth and receives the same AI boost, the follower D years later. Which line is on top depends on the baselines: with the central values the non-frontier country actually grows a touch faster at the very start (its 2.5% baseline beats the frontier's barely-boosted 2%) and again after the follower reaches full boost. The orange wedge in between is the divergence engine: the boost the frontier has received and the follower has not. Tip: set the two baselines equal to isolate the delay's own contribution, which is exactly what the calculator prices, which is why its headline numbers compare two paths for the same country rather than frontier vs follower. <i>Linked to the other calculators on this page: T and D stay in sync wherever you change them.</i></div>
+<script>
+const sig=x=>1/(1+Math.exp(-x));
+function aOf(t,T){if(t<=0)return 0;if(t>=T)return 1;const lo=sig(-3),hi=sig(3);return (sig(6*(t/T-0.5))-lo)/(hi-lo);}
+function bOf(t,T,G){const q=Math.min(1,aOf(t,T));return Math.exp((1-q)*Math.log(G+.05)+q*Math.log(.25))-.05-G;}
+const cv=document.getElementById('c'),Di=document.getElementById('D'),Ti=document.getElementById('T'),Gi=document.getElementById('G'),Pi=document.getElementById('P');
+
+// --- shared state: keeps T, D, and the two baselines in sync with the other embedded calculators on the page ---
+const SHARED_KEY='catchup_shared_v1';
+function readShared(){try{return JSON.parse(localStorage.getItem(SHARED_KEY)||'{}');}catch(e){return {};}}
+function writeShared(patch){const next=Object.assign({},readShared(),patch);try{localStorage.setItem(SHARED_KEY,JSON.stringify(next));}catch(e){}try{bc&&bc.postMessage(next);}catch(e){}}
+let bc=null;try{bc=new BroadcastChannel('catchup-widgets');}catch(e){}
+function applyShared(s){
+  if(typeof s.T==='number'&&+Ti.value!==s.T)Ti.value=s.T;
+  if(typeof s.D==='number'&&+Di.value!==s.D)Di.value=s.D;
+  if(typeof s.G==='number'&&+Gi.value!==s.G)Gi.value=s.G;
+  if(typeof s.gP==='number'&&+Pi.value!==s.gP)Pi.value=s.gP;
+}
+
+function draw(){const D=+Di.value,T=+Ti.value,G=+Gi.value/100,gP=+Pi.value/100,M=T+D+5;
+document.getElementById('Do').textContent=' '+D+'y';document.getElementById('To').textContent=' '+T+'y';
+document.getElementById('Go').textContent=' '+(+Gi.value).toFixed(1)+'%';document.getElementById('Po').textContent=' '+(+Pi.value).toFixed(1)+'%';
+const gF=t=>G+bOf(t,T,G), gL=t=>gP+((t-D)>0?bOf(t-D,T,G):0);
+const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
+const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+const ymax=Math.max(.22,G+.21);
+const L=58,R=W-12,Tp=14,B=H-38,X=t=>L+t/M*(R-L),Y=v=>B-(v/ymax)*(B-Tp);
+x.strokeStyle='#d9ddd9';x.fillStyle='#5f6b76';x.font='11px ui-sans-serif';x.textAlign='right';
+for(let v=0;v<=ymax;v+=.05){x.beginPath();x.moveTo(L,Y(v));x.lineTo(R,Y(v));x.stroke();x.fillText(Math.round(v*100)+'%',L-6,Y(v)+4);}
+x.textAlign='center';const stp=M>30?10:5;for(let t=0;t<=M;t+=stp)x.fillText(t,X(t),B+14);
+x.fillText('years since the frontier takeoff begins',(L+R)/2,B+30);
+x.save();x.translate(13,(Tp+B)/2);x.rotate(-Math.PI/2);x.fillText('GDP-per-capita growth (%/yr)',0,0);x.restore();
+const dt=.08;
+for(let t=0;t<M;t+=dt){const f1=gF(t),l1=gL(t),f2=gF(t+dt),l2=gL(t+dt);
+x.fillStyle=(f1+f2>=l1+l2)?'rgba(180,91,42,.25)':'rgba(6,77,73,.18)';
+x.beginPath();x.moveTo(X(t),Y(f1));x.lineTo(X(t+dt),Y(f2));x.lineTo(X(t+dt),Y(l2));x.lineTo(X(t),Y(l1));x.closePath();x.fill();}
+x.strokeStyle='#064D49';x.lineWidth=2.6;x.beginPath();
+for(let t=0;t<=M;t+=.1){const p=[X(t),Y(gF(t))];t?x.lineTo(...p):x.moveTo(...p);}x.stroke();
+x.strokeStyle='#b45b2a';x.lineWidth=2.6;x.beginPath();
+for(let t=0;t<=M;t+=.1){const p=[X(t),Y(gL(t))];t?x.lineTo(...p):x.moveTo(...p);}x.stroke();}
+Di.addEventListener('input',()=>{draw();writeShared({D:+Di.value});});
+Ti.addEventListener('input',()=>{draw();writeShared({T:+Ti.value});});
+Gi.addEventListener('input',()=>{draw();writeShared({G:+Gi.value});});
+Pi.addEventListener('input',()=>{draw();writeShared({gP:+Pi.value});});
+addEventListener('resize',draw);
+window.addEventListener('storage',(e)=>{if(e.key===SHARED_KEY){applyShared(readShared());draw();}});
+if(bc) bc.onmessage=(e)=>{applyShared(e.data||{});draw();};
+(function init(){
+  const seeded=Object.assign({T:15,D:10,G:2.0,gP:2.5},readShared());
+  writeShared(seeded);
+  applyShared(seeded);
+})();
+draw();
+</script></body></html>

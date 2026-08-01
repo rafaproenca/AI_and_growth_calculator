@@ -1,0 +1,5 @@
+# model.py and test_model.py use only the Python standard library
+# (Python 3.9+ required for dataclasses + PEP 585 generics like list[tuple[...]]).
+#
+# Optional, for running tests with `pytest -v` instead of `python3 test_model.py`:
+# pytest>=7.0

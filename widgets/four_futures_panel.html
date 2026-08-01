@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:Georgia,serif;margin:8px;color:#17212b;background:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+canvas{width:100%;height:200px;display:block}
+.t{font:700 12.5px ui-sans-serif;color:#064D49;margin-bottom:2px}
+.n{font-size:11px;color:#5f6b76;margin-top:2px}
+.leg{font:600 12px ui-sans-serif;margin-top:8px}
+.leg span{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin:0 5px 0 12px}
+</style></head><body>
+<div class="grid">
+<div><div class="t">Future 1: the plateau</div><canvas id="c1"></canvas><div class="n">Growth stays high everywhere. The gap freezes at ~6x: a much richer world, exactly as unequal as the window left it.</div></div>
+<div><div class="t">Future 2: the fade</div><canvas id="c2"></canvas><div class="n">The boost is temporary. The follower rides the tail after the frontier slows, so the gap closes completely -- by ending the party.</div></div>
+<div><div class="t">Future 3: the singularity</div><canvas id="c3"></canvas><div class="n">The boost keeps growing. The gap explodes, and a temporary advantage can harden into permanent lock-in.</div></div>
+<div><div class="t">Future 4: the convergence</div><canvas id="c4"></canvas><div class="n">The follower outgrows the frontier after the window. The gap closes at high growth: the only future that keeps the miracle and shares it.</div></div>
+</div>
+<div class="leg"><span style="background:#064D49"></span>frontier growth rate<span style="background:#b45b2a"></span>non-frontier growth rate&nbsp;&nbsp;&middot;&nbsp;&nbsp;shaded: the detachment window&nbsp;&nbsp;&middot;&nbsp;&nbsp;<i>T and D above follow the other calculators on this page.</i></div>
+<script>
+const sig=x=>1/(1+Math.exp(-x));
+function aOf(t,T){if(t<=0)return 0;if(t>=T)return 1;const lo=sig(-3),hi=sig(3);return (sig(6*(t/T-0.5))-lo)/(hi-lo);}
+let T=15,D=10;
+const M=50;
+const F={
+c1:[t=>2+18*aOf(t,T), t=>2.5+18*aOf(t-D,T)],
+c2:[t=>2+18*Math.exp(-(((t-18)/8)**2)), t=>2.5+18*Math.exp(-(((t-28)/8)**2))],
+c3:[t=>2*Math.exp(.085*t), t=>.5+2*Math.exp(.085*Math.max(0,t-D))],
+c4:[t=>2+18*aOf(t,T), t=>2.5+18*aOf(t-D,T)+7*Math.exp(-(((t-33)/6)**2))]
+};
+
+// --- shared state: this panel has no sliders of its own; it just follows T and D set elsewhere on the page ---
+const SHARED_KEY='catchup_shared_v1';
+function readShared(){try{return JSON.parse(localStorage.getItem(SHARED_KEY)||'{}');}catch(e){return {};}}
+let bc=null;try{bc=new BroadcastChannel('catchup-widgets');}catch(e){}
+function applyShared(s){
+  if(typeof s.T==='number')T=s.T;
+  if(typeof s.D==='number')D=s.D;
+}
+
+function draw(){const dpr=devicePixelRatio||1;
+for(const id in F){const cv=document.getElementById(id),W=cv.clientWidth,H=cv.clientHeight;
+cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+const ymax=30,L=40,R=W-8,Tp=10,B=H-30,X=t=>L+t/M*(R-L),Y=v=>B-Math.min(v,ymax)/ymax*(B-Tp);
+x.fillStyle='rgba(6,77,73,.06)';x.fillRect(X(0),Tp,X(T+D)-X(0),B-Tp);
+x.strokeStyle='#d9ddd9';x.fillStyle='#5f6b76';x.font='10px ui-sans-serif';x.textAlign='right';
+for(let v=0;v<=30;v+=10){x.beginPath();x.moveTo(L,Y(v));x.lineTo(R,Y(v));x.stroke();x.fillText(v+'%',L-4,Y(v)+3);}
+x.textAlign='center';for(let t=0;t<=M;t+=25)x.fillText(t+'y',X(t),B+12);
+x.fillText('years since takeoff',(L+R)/2,B+24);
+const fp=F[id],f=fp[0],p=fp[1];
+const line=(fn,c)=>{x.strokeStyle=c;x.lineWidth=2.3;x.beginPath();let started=false;
+for(let t=0;t<=M;t+=.2){const v=fn(t);if(v>ymax+2){started=false;continue;}
+const px=X(t),py=Y(v);if(started){x.lineTo(px,py);}else{x.moveTo(px,py);}started=true;}x.stroke();};
+line(f,'#064D49');line(p,'#b45b2a');
+if(id==='c3'){x.fillStyle='#064D49';x.font='700 11px ui-sans-serif';x.fillText('↑',X(32),Tp+8);x.fillStyle='#b45b2a';x.fillText('↑',X(42),Tp+8);}}}
+addEventListener('resize',draw);
+window.addEventListener('storage',(e)=>{if(e.key===SHARED_KEY){applyShared(readShared());draw();}});
+if(bc) bc.onmessage=(e)=>{applyShared(e.data||{});draw();};
+applyShared(readShared());
+draw();
+</script></body></html>
