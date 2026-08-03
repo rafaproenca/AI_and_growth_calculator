@@ -1,272 +1,368 @@
 \documentclass[11pt]{article}
 
-\usepackage[margin=1in]{geometry}
+\usepackage[letterpaper,margin=0.82in]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage{mathptmx}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
 \usepackage{microtype}
 \usepackage{amsmath,mathtools}
-\usepackage{booktabs,tabularx,array}
+\usepackage{booktabs,tabularx,longtable,array}
 \usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{titlesec}
 \usepackage{xcolor}
-\usepackage[authoryear,round]{natbib}
 \usepackage{hyperref}
 \usepackage{url}
+\usepackage{setspace}
 
-\definecolor{linkblue}{HTML}{245A87}
+\definecolor{linkblue}{HTML}{1F4E79}
 \hypersetup{
   colorlinks=true,
   linkcolor=linkblue,
-  citecolor=linkblue,
   urlcolor=linkblue,
+  citecolor=linkblue,
   pdftitle={Catch-up growth after AI: technical note},
-  pdfauthor={Technical note for the calculator}
+  pdfauthor={Rafael Latham-Proença}
 }
-\urlstyle{same}
+
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.58em}
-\setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.12}
-\setlist[itemize]{leftmargin=1.35em,itemsep=0.18em,topsep=0.2em}
-\setlist[enumerate]{leftmargin=1.55em,itemsep=0.2em,topsep=0.2em}
-\emergencystretch=2em
-\raggedbottom
+\setlength{\parskip}{0.48em}
+\setlength{\emergencystretch}{2em}
+\setlist{nosep,leftmargin=1.55em,itemsep=0.35em,topsep=0.35em}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.5em}{0.45em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.35em}
 
-\newcommand{\CG}{\mathrm{CG\$}}
-\newcommand{\dd}{\,\mathrm{d}}
-\newcommand{\e}{\mathrm{e}}
-
-\title{\textbf{Catch-up growth after AI}\\[0.3em]
-\large Technical note for the calculator}
-\author{}
-\date{Draft, July 2026}
+\newcommand{\fmax}{f_{\max}}
+\newcommand{\gfull}{g_{\mathrm{full}}}
+\newcommand{\gend}{g_{\mathrm{end}}}
+\newcommand{\gbarP}{\bar g_{P}}
+\newcommand{\cL}{c^{L}}
+\newcommand{\cK}{c^{K}}
+\newcommand{\CG}{CG\$}
+\newcommand{\refitem}[1]{\par\begingroup\hangindent=1.5em\hangafter=1 #1\par\endgroup}
 
 \begin{document}
-\maketitle
-\vspace{-1.5em}
 
-This note documents the machinery behind the calculator that accompanies the blog post ``The staggering welfare consequences of catch-up growth after AI.'' The post carries the argument; this note carries the derivations. The exercise is narrow. Suppose AI causes a large growth acceleration at the technological frontier, and suppose developing countries eventually receive the same growth boost with a delay. How large a gap opens in between?
+\begin{center}
+{\LARGE\bfseries Catch-up growth after AI}\par
+\vspace{0.25em}
+{\large Technical note for the calculator}\par
+\vspace{0.55em}
+{\normalsize Rafael Latham-Proença}\par
+\vspace{0.18em}
+{\normalsize August 2026}\par
+\end{center}
 
-Under the central scenario: an income ratio of about 6 at the end of a 25-year window, a discounted income shortfall of \$1.6 quadrillion, a welfare gap of $\CG 6.9$ quadrillion, and roughly $\CG 420$ trillion per year of earlier adoption. Everything below exists to show where those numbers come from.
+\vspace{0.7em}
 
-One primitive organizes the model: the quality-adjusted cost of automation falls over time. Falling costs make more tasks profitable to automate at the frontier; that is the takeoff. The same falling costs cross the profitability threshold later in poorer economies; that is the lag. I have kept the model simple enough that every large number traces back to a visible assumption. Some inputs have useful empirical anchors. Others do not. This is a scenario calculation, not a forecast.
-
-Section~\ref{sec:model} builds the frontier growth path and the lag from a task model. Section~\ref{sec:calculation} turns the delay into an income gap. Section~\ref{sec:calibration} defends the parameter choices, and Section~\ref{sec:welfare} converts income paths into welfare and dollars.
-
-Growth rates are continuously compounded, or ``log,'' growth rates.\footnote{At familiar growth rates this barely matters. At 20\%, a log growth rate corresponds to ordinary year-over-year growth of $\e^{0.20}-1=22.1\%$.}
+This note documents the machinery behind the calculator that accompanies the blog post ``The staggering welfare consequences of catch-up growth after AI.'' The note has two parts. First, I use a simple model of automation to show how a single driving force,  the quality-adjusted cost of automation falling over time, gives rise to a growing growth rate and a fixed lag between frontier and non-frontier economies. Then I explain how I calibrate the model to generate the central results in the calculator introduced in the post. 
 
 \section{Where the growth acceleration comes from}
-\label{sec:model}
 
 \subsection{A task economy}
 
-Production consists of many necessary tasks, and machines gradually become able to perform more of them. The idea goes back at least to \citet{zeira1998}; \citet{acemoglu2011}, \citet{acemoglu2018}, and \citet{aghion2019} develop it in detail.
+Production is a long list of necessary tasks, and machines gradually become able to do more of them. The basic idea goes back at least to Zeira (1998). Acemoglu and Autor (2011), Acemoglu and Restrepo (2018), and Aghion, Jones, and Jones (2019) develop it in detail.
 
-Index tasks by $i\in[0,1]$: drive the truck, weld the joint, file the taxes. Let $y(i)$ be the amount of task $i$ that gets done. Aggregate output is a Cobb--Douglas aggregate over the continuum of tasks:
-\begin{equation}
-  Y=\exp\!\left(\int_0^1 \ln y(i)\dd i\right).
-  \label{eq:task-aggregator}
-\end{equation}
-This form makes the tasks complements: producing a great deal of one task does not compensate for skipping another.
+Index tasks by $i\in[0,1]$. Think of driving a truck, welding a joint, or filing taxes. For each task, people and machines are alternative ways to produce the same output. Let $A^L_j(i)$ and $A^K_j(i,t)$ be their productivities in country $j$, let $w_j$ be the wage, and let $R_j$ be the annualized rental price of machine capital. Unit costs are
 
-Let $f$ be the fraction of tasks performed by machines, occupying $i\in[0,f]$; people perform the rest.\footnote{The blog post uses the same $f$, writes $G$ and $g$ for the frontier and developing-country baseline growth rates ($g_0$ and $\bar g_P$ below), and sets labor productivity $A=1$.} Normalize so that one unit of capital produces one unit of a machine task and one unit of effective labor produces one unit of a human task:
+\[
+\cL_j(i)=\frac{w_j}{A^L_j(i)},
+\qquad
+\cK_j(i,t)=\frac{R_j}{A^K_j(i,t)}.
+\]
+
+A cost-minimizing firm assigns task $i$ to machines when
+
+\[
+i\in\mathcal{M}_j(t)
+\quad\Longleftrightarrow\quad
+\cK_j(i,t)\leq \cL_j(i).
+\]
+
+This is the standard assignment rule in task models. Order tasks by machines' comparative advantage. There is then a threshold $f_j(t)$ such that machines perform tasks below the threshold and people perform those above it. Because the task interval has length one, $f_j(t)$ is also the fraction of tasks performed by machines. It is the same $f(t)$ used in the blog.
+
+Suppress country and time subscripts for the moment. Let $y(i)$ be the amount of task $i$ that gets done. Aggregate output is a Cobb--Douglas aggregate over the continuum of tasks:
+
 \begin{equation}
-  y(i)=
-  \begin{cases}
-    k(i), & 0\leq i\leq f,\\
-    A\ell(i), & f<i\leq1,
-  \end{cases}
-  \qquad
-  \int_0^f k(i)\dd i=K,
-  \quad
-  \int_f^1 \ell(i)\dd i=L,
-  \label{eq:task-technology}
+Y=\exp\left(\int_0^1 \ln y(i)\,di\right).
 \end{equation}
-where $K$ is the capital stock, $L$ the number of workers, and $A$ labor productivity. Because the aggregator is concave in each task input, output is maximized by spreading each input evenly across its tasks: $k(i)=K/f$ and $\ell(i)=L/(1-f)$. If machines perform 40\% of tasks, the capital stock is spread over that 40\% and labor over the remaining 60\%. Substituting into the aggregator,
+
+The tasks are complements. Doing a great deal of one cannot make up for skipping another.
+
+Machines occupy $i\in[0,f]$, and people do the rest. Normalize so that one unit of capital produces one unit of a machine task and one unit of effective labor produces one unit of a human task:
+
 \begin{equation}
-  \ln Y
-  =f\ln\!\left(\frac{K}{f}\right)
-    +(1-f)\ln\!\left(\frac{AL}{1-f}\right),
+\begin{gathered}
+y(i)=
+\begin{cases}
+k(i), & 0\leq i\leq f,\\
+A\ell(i), & f<i\leq 1,
+\end{cases}\\[0.35em]
+\int_0^f k(i)\,di=K,
+\qquad
+\int_f^1 \ell(i)\,di=L.
+\end{gathered}
 \end{equation}
+
+Here $K$ is the capital stock, $L$ is the number of workers, and $A$ is labor productivity. The aggregator is concave in each task input, so output is maximized by spreading each input evenly across its tasks. Thus $k(i)=K/f$ and $\ell(i)=L/(1-f)$. If machines perform 40\% of tasks, the capital stock is spread across that 40\%, while labor is spread across the remaining 60\%. Substituting into the aggregator gives
+
+\begin{equation}
+\ln Y=f\ln\left(\frac{K}{f}\right)+(1-f)\ln\left(\frac{AL}{1-f}\right),
+\end{equation}
+
 which exponentiates to
-\begin{equation}
-  Y=
-  \left(\frac{K}{f}\right)^f
-  \left(\frac{AL}{1-f}\right)^{1-f}.
-  \label{eq:aggregate-task}
-\end{equation}
-The exponents are the machine and human shares of tasks; the edge cases $f=0$ and $f=1$ are understood as limits.
 
-Capital accumulates through investment, $\dot K=sY-\delta K$, with investment share $s$ and depreciation $\delta$. While people still perform a share of tasks, accumulated machines pile up against that human bottleneck and returns to capital diminish. As $f\to1$ the bottleneck disappears. If one unit of machine capital produces $q_K$ units of output per year, full automation gives $Y=q_KK$ and growth of $sq_K-\delta$: machines making machines, with nothing scarce left to slow them down. This AK-style feedback is what makes a large takeoff possible in principle \citep{trammell2026}.
+\begin{equation}
+Y=\left(\frac{K}{f}\right)^f\left(\frac{AL}{1-f}\right)^{1-f}.
+\end{equation}
+
+The exponents are the machine and human shares of tasks. The edge cases $f=0$ and $f=1$ are understood as limits.
+
+Capital accumulates through investment, $\dot K=sY-\delta K$, where $s$ is the investment share and $\delta$ is depreciation. While people still perform some necessary tasks, accumulated machines run into a human bottleneck and returns to capital diminish. As $f\to1$, that bottleneck disappears.
+
+To describe the endpoint, let $q_K$ denote the annual gross output produced by one unit of reproducible machine capital. In the absence of a binding human or other fixed-factor constraint, full automation gives
+
+\[
+Y=q_KK.
+\]
+
+If the investment share is fixed, capital and output then grow at
+
+\[
+\gfull=sq_K-\delta.
+\]
+
+Conceptually, $q_K$ is the annual gross output produced by one unit of reproducible machine capital. It is not itself the capital-reproduction rate: $s q_K$ is the rate at which output is converted into new capital, and $s q_K-\delta$ is the resulting net growth rate. Its inverse, $1/q_K$, is the capital-output ratio: for example, $q_K=0.5$ means that producing one dollar of annual output requires two dollars of machine capital. This AK-style feedback is what makes a large takeoff possible in principle. It does not, by itself, determine how large the takeoff is: that also depends on investment behavior, depreciation, and whether land, energy, materials, or other irreproducible factors become binding (Trammell and Korinek, 2026).\footnote{Equations (2)--(4) normalize the productivity of machine capital to one for notational convenience. I reintroduce $q_K$ here because its scale matters for growth at the full-automation endpoint.}
 
 \subsection{Falling machine costs create the takeoff and the lag}
-\label{sec:tau-microfoundation}
 
-Automating a task is worth it when a machine does it more cheaply than a person. That is the entire mechanism; the rest is bookkeeping.
+The assignment rule above says that automation pays when a machine does a task more cheaply than a person. The rest of the model keeps track of when each task crosses that line.
 
-The labor side of the comparison is unit labor cost, $c^L=w/A^L$: the wage divided by worker productivity in the task.\footnote{Unit labor cost, not the wage alone, and the distinction matters for magnitudes. A Malawian accountant earns perhaps a thirtieth of a Seattle accountant's wage but also processes fewer accounts per year, so the cost per account differs by much less than 30 to 1. Unit-labor-cost gaps across countries are much smaller than raw wage gaps.} On the machine side, let $t$ be years since the frontier automation wave begins, and suppose the cost of producing one unit of task $i$ with machines in country $j$ is
-\begin{equation}
-  c^K_j(i,t)=\omega_j\,\kappa_i\,\e^{-\lambda t},
-  \label{eq:machine-unit-cost}
-\end{equation}
-where $\kappa_i$ measures how hard the task is to automate, $\lambda$ is the annual rate at which quality-adjusted machine costs fall, and $\omega_j$ is a country wedge covering anything that makes machines expensive or ineffective locally: financing costs, scarce foreign exchange, tariffs, unreliable power, missing engineers, incompatible capital and data.\footnote{A missing complementary input can be written as a higher cost or, equivalently, as lower machine productivity.}
+On the labor side, I simplify task-specific labor costs to a country-level unit labor cost, $\cL_j=w_j/A^L_j$, the wage divided by worker productivity.\footnote{Unit labor cost is the relevant comparison. A Malawian accountant may earn around one-thirtieth of a Seattle accountant's wage but also process fewer accounts per year. The cost per account differs by much less than 30 to 1, so unit-labor-cost gaps across countries are much smaller than raw wage gaps.} On the machine side, let $t$ be years since the frontier automation wave begins. Specialize the machine unit cost introduced above to
 
-A cost-minimizing firm automates task $i$ once $c^K_j(i,t)\leq c^L_j$, that is, once
 \begin{equation}
-  \kappa_i\leq \frac{c^L_j}{\omega_j}\,\e^{\lambda t}.
-  \label{eq:difficulty-threshold}
+\cK_j(i,t)=\omega_j\kappa_i e^{-\lambda t},
 \end{equation}
-As machine costs fall, this profitability threshold sweeps through increasingly difficult tasks. The fraction of automatable tasks below the threshold at each date is the country's automation progress, and it traces an S-curve in time if task difficulty is spread out roughly log-logistically (Appendix~\ref{app:logistic}). The calculator does not ask users for $\lambda$ or the difficulty distribution. It summarizes them with a visible takeoff length $T$ and a rescaled logistic that starts at zero and reaches one exactly at $T$:
-\begin{equation}
-  a(t)=
-  \frac{\sigma\!\left(6(t/T-1/2)\right)-\sigma(-3)}
-       {\sigma(3)-\sigma(-3)},
-  \qquad
-  \sigma(u)=\frac{1}{1+\e^{-u}},
-  \label{eq:automation-logistic}
-\end{equation}
-for $0<t<T$, with $a(t)=0$ before the window and $a(t)=1$ after it.\footnote{Truncating and rescaling the logistic tails is a convenience, not an economic mechanism. The factor 6 is a rounded version of the 5--95\% transition width derived in Appendix~\ref{app:logistic}. The blog post motivates the same S-curve with contagion logic, a pace of automation proportional to $f(1-f)$; the logistic solves that differential equation too, so the two readings coincide.}
 
-Now the lag. Suppose the frontier ($F$) and a poorer economy ($P$) face the same task-difficulty distribution and the same global $\lambda$, and differ only in labor costs and the deployment wedge. Then their automation paths have the same shape, and the poorer economy's path is the frontier's shifted right by $D$ years:\footnote{The letter $D$ is borrowed from \citet{comin2018}, whose estimated adoption lags, also written $D$, are the closest empirical cousins of this parameter; Section~\ref{sec:tau-calibration} maps one to the other.}
-\begin{equation}
-  a_P(t)=a_F(t-D),
-  \qquad
-  \boxed{\;
-  D=\frac{1}{\lambda}
-  \ln\!\left[
-    \frac{\omega_P/c^L_P}{\omega_F/c^L_F}
-  \right].\;}
-  \label{eq:tau-microfoundation}
-\end{equation}
-The lag is longer when machines are costlier to deploy in the poorer economy, when its labor is cheaper per unit of task output, or when machine costs improve more slowly. The blog post's four adoption frictions map directly onto the two country terms: expensive machines, scarce dollars, and missing complementary inputs raise $\omega_P$; low wages lower $c^L_P$; the cognitive composition of output is the one friction that does not fit, because it changes the task mix itself rather than the threshold.\footnote{The derivation assumes both economies face the same task mix and the same $\lambda$. Where those differ, no single constant $D$ fits the whole transition, and the calculator's $D$ is best read as an effective average lag. The boxed equation also prices only profitability; the empirical lag adds installation, reorganization, and intensity of use, which Section~\ref{sec:tau-calibration} takes up.} If machine costs halve every $h$ years, then $\lambda=\ln2/h$ and
-\begin{equation}
-  D=h\log_2\!\left[
-    \frac{\omega_P/c^L_P}{\omega_F/c^L_F}
-  \right].
-  \label{eq:tau-halving-time}
-\end{equation}
-Equation \eqref{eq:tau-halving-time} is most useful read in reverse. The central calibration of $D=10$ years, combined with a three-year halving time for machine costs, is equivalent to assuming the poorer economy faces a machine-to-labor cost ratio about $2^{10/3}\approx10$ times less favorable than the frontier's. That is the concrete claim buried inside the central lag, and it is the number to argue with: since unit-labor-cost gaps are much smaller than wage gaps, a tenfold combined wedge requires a meaningful contribution from the deployment frictions in $\omega_P$, not from cheap labor alone.
+where $\kappa_i$ measures how hard the task is to automate and $\lambda$ is the annual rate at which quality-adjusted machine costs fall. The country wedge $\omega_j$ covers anything that makes machines expensive or ineffective locally. It includes financing costs, scarce foreign exchange, tariffs, unreliable power, missing engineers, and incompatible capital or data.\footnote{A missing complementary input can be written as a higher cost or, equivalently, as lower machine productivity.} The exponential specification is a description of the automation transition, not a claim that the sticker price of physical machines literally falls to zero forever. The calculator truncates the process at $T$ and summarizes the effective endpoint through $\fmax$.
 
-A second implication follows from the shared $\lambda$: a world where the frontier transition is very fast \emph{and} the lag is very long requires an implausibly large cost wedge, because the same rapid cost decline that compresses the takeoff pulls poorer economies across their thresholds sooner too.\footnote{Both $T$ and $D$ scale with $1/\lambda$, so their ratio depends only on the dispersion of task difficulty and the cost wedge; Appendix~\ref{app:logistic} gives the exact expression. The calculator still lets the two sliders move independently, since dispersion and wedge are both highly uncertain, but corner scenarios that combine a 5-year takeoff with a 20-year lag deserve some discount.}
+A cost-minimizing firm automates task $i$ once $\cK_j(i,t)\leq \cL_j$. Equivalently,
+
+\begin{equation}
+\kappa_i\leq \frac{\cL_j}{\omega_j}e^{\lambda t}.
+\end{equation}
+
+As machine costs fall, this profitability threshold sweeps through increasingly difficult tasks. If $F_\kappa$ is the distribution of task difficulty, the machine-task share is
+
+\[
+f_j(t)=F_\kappa\!\left(\frac{\cL_j}{\omega_j}e^{\lambda t}\right).
+\]
+
+It traces an S-curve when log task difficulty is distributed roughly logistically (Appendix A.2). The calculator does not ask users to choose $\lambda$ or a difficulty distribution. It summarizes the frontier transition with a visible takeoff length $T$, an initial machine-task share $f_0$, and an automation ceiling $\fmax$. For $0<t<T$, the path is
+
+\begin{equation}
+f_F(t)=f_0+(1-f_0)\fmax
+\frac{\sigma\!\left(6(t/T-1/2)\right)-\sigma(-3)}{\sigma(3)-\sigma(-3)},
+\qquad
+\sigma(u)=\frac{1}{1+e^{-u}}.
+\end{equation}
+
+Before the window $f_F(t)=f_0$, and after it the task share remains at its endpoint.\footnote{Truncating and rescaling the logistic tails is only a convenience. The economic mechanism comes from the cost threshold. The factor 6 is a rounded version of the 5--95\% transition width derived in Appendix A.2. The blog motivates the same S-curve with contagion logic, where the pace of automation is proportional to $f(1-f)$. The logistic also solves that differential equation, so the two readings coincide.}
+
+Now compare the frontier ($F$) with a poorer economy ($P$). Suppose they face the same task-difficulty distribution and the same global $\lambda$, and differ only in labor costs and the deployment wedge. Their automation paths then have the same shape, with the poorer economy shifted right by $D$ years:\footnote{The letter $D$ is borrowed from Comin and Mestieri (2018). Their estimated adoption lags are the closest empirical cousins of this parameter, and Section 2.5 maps one to the other.}
+
+\begin{equation}
+f_P(t)=f_F(t-D),
+\qquad
+D=\frac{1}{\lambda}\ln\left(\frac{\omega_P/\cL_P}{\omega_F/\cL_F}\right).
+\end{equation}
+
+The lag grows when machines are costlier to deploy in the poorer economy, when its labor is cheaper per unit of task output, or when machine costs improve more slowly.
+
+The blog lists four reasons for delayed adoption. Three fit directly into these country terms. Expensive machines, scarce dollars, and missing complementary inputs raise $\omega_P$. Low wages lower $\cL_P$. The remaining reason, the more physical composition of poor-country output, changes the task mix and sits outside this threshold model.\footnote{The derivation assumes both economies face the same task mix, automation ceiling, and $\lambda$. When those differ, a single constant $D$ will not fit the whole transition, so the calculator's $D$ is best read as an effective average lag. Equation (8) also prices profitability alone. The empirical lag adds installation, reorganization, and intensity of use, which Section 2.5 discusses.}
+
+If machine costs halve every $h$ years, then $\lambda=\ln2/h$ and
+
+\begin{equation}
+D=h\log_2\left(\frac{\omega_P/\cL_P}{\omega_F/\cL_F}\right).
+\end{equation}
+
+It is useful to read equation (9) backwards. The central calibration of $D=10$ years, combined with a three-year halving time for machine costs, implies that the poorer economy faces a machine-to-labor cost ratio about $2^{10/3}\approx10$ times less favorable than the frontier's.
 
 \subsection{From tasks to the growth path}
-\label{sec:growth-path}
 
-Let $f_{\max}\in[0,1]$ be the fraction of the remaining human task mass that ever enters the automation wave; the rest stays human, whether for technical, economic, or preference reasons. Effective progress toward full automation is
+Let $f_0$ be the fraction of tasks performed by machines when the modeled automation wave begins. Let $\fmax\in[0,1]$ be the fraction of the remaining human task mass that eventually enters the wave. The endpoint is therefore
+
 \begin{equation}
-  q(t)= f_{\max}\,a(t).
-  \label{eq:q-progress}
+f_\infty=f_0+(1-f_0)\fmax.
 \end{equation}
-The calculator maps this into frontier growth with a geometric interpolation between two pinned endpoints: frontier growth before the takeoff, $g_0$, at $q=0$, and a full-automation benchmark $g_{\mathrm{full}}$ at $q=1$,
+
+The same $f_j(t)$ now does all the work. It is the task boundary in the assignment problem, the fraction of tasks performed by machines, and the exponent on capital in equation (4). The calculator does not need to estimate $f_0$ because observed baseline growth already reflects whatever automation exists when the modeled wave begins.
+
+Why calibrate the path for $f$ directly? Equation (5) suggests a more structural route. I could choose $\lambda$, specify the distribution of task difficulty, and let falling machine costs generate $f(t)$. I do not think those inputs can be measured well enough for this exercise. Quality-adjusted machine costs are hard to compare across software, robots, and the complementary capital needed to use them. The task-difficulty distribution is harder still. So the calculator calibrates $f(t)$ through $T$ and $\fmax$. I use the falling-cost model to motivate the S-shape and to discipline the lag $D$.
+
+The calculator maps frontier automation into growth with a geometric interpolation between two pinned endpoints. Growth before the takeoff is $g_0$ at $f_F=f_0$. The full-automation benchmark is $\gfull$ at $f_F=1$:
+
 \begin{equation}
-  g_F(t)+\delta
-  =\bigl(g_0+\delta\bigr)^{1-q(t)}
-   \bigl(g_{\mathrm{full}}+\delta\bigr)^{q(t)}.
-  \label{eq:growth-map}
+g_F(t)+\delta
+=(g_0+\delta)^{1-\frac{f_F(t)-f_0}{1-f_0}}
+(\gfull+\delta)^{\frac{f_F(t)-f_0}{1-f_0}}.
 \end{equation}
-The interpolation is in gross growth $g+\delta$ because the task model describes gross capital reproduction; Appendix~\ref{app:derivation} shows how the form follows from the capital accumulation equation once the endpoints are pinned.\footnote{Two features fall out of the pinning. The machine-task share that exists today never needs a number, because whatever automation already exists is inside observed $g_0$. And there is no separate convexity dial: the curvature is whatever the two endpoints imply.} Equation \eqref{eq:growth-map} makes gross growth log-linear in effective automation: equal increments of $q$ multiply $g_F+\delta$ by equal factors, namely $\e^{\beta/10}\approx1.13$ per ten percentage points under the central calibration, where $\beta=\ln[(g_{\mathrm{full}}+\delta)/(g_0+\delta)]$. Automation buys little growth while machines are scarce and a great deal once they are everywhere, which is why the takeoff looks slow and then sudden.
 
-The endpoint actually reached inside the window is
+I interpolate gross growth, $g+\delta$, because the task model describes gross capital reproduction. Appendix A.1 motivates this interpolation from the capital-accumulation equation and states the additional approximation required.\footnote{Two features follow from the pinning. The initial task share $f_0$ never needs a number because observed $g_0$ already contains it. The mapping also needs no separate curvature dial. The two endpoints determine it.} Equation (11) makes gross growth log-linear in the fraction of the initially human task mass that has been automated. Equal increments of $(f_F-f_0)/(1-f_0)$ multiply $g_F+\delta$ by equal factors. Under the central calibration, each ten-percentage-point increment multiplies gross growth by $e^{\beta/10}\approx1.13$, where $\beta=\ln[(\gfull+\delta)/(g_0+\delta)]$.
+
+There is no separate assumption about the time shape of $g_F(t)$. Once the S-shaped path for $f_F(t)$ and the endpoint mapping in equation (11) are fixed, the growth path follows.
+
+The endpoint reached inside the window is
+
 \begin{equation}
-  g_{\mathrm{end}}+\delta
-  =\bigl(g_0+\delta\bigr)^{1-f_{\max}}
-   \bigl(g_{\mathrm{full}}+\delta\bigr)^{f_{\max}}.
-  \label{eq:endpoint-growth}
+\gend+\delta=(g_0+\delta)^{1-\fmax}(\gfull+\delta)^{\fmax}.
 \end{equation}
-With $g_0=2\%$, $g_{\mathrm{full}}=18\%$, and $\delta=5\%$, setting $f_{\max}=0.75$ gives $g_{\mathrm{end}}=12.1\%$; setting it to $0.50$ gives $7.7\%$. Only at $f_{\max}=1$ does the full benchmark apply.
 
-Why a convex path rather than a straight line? The task model supplies one reason: capital reproduction becomes more powerful as the human bottleneck shrinks, so late increments of automation are worth more than early ones. Research feedback supplies another: \citet{davidson2026} model AI automating research itself and find that modest automation shares can have outsized effects on long-run growth.\footnote{In their benchmark calibration, roughly 8\% automation across final production, software, hardware, and general R\&D doubles the asymptotic growth rate, and roughly 13\% crosses their hyperbolic-growth threshold. These are model thresholds, not calendar estimates; I use them only for the qualitative point that feedbacks make late increments of automation worth more than early ones.}
+With $g_0=2\%$, $\gfull=18\%$, and $\delta=5\%$, setting $\fmax=0.75$ gives $\gend=12.1\%$. Setting it to 0.50 gives 7.7\%. The full benchmark applies only when $\fmax=1$.
 
-Finally, the lag carries through unchanged: if the poorer economy runs the same task path $D$ years later, it receives the same growth acceleration $D$ years later. The next section prices that delay.
+Finally, the lag carries through unchanged. Equation (8) says that the poorer economy follows the same machine-task share $D$ years later. Applying the same automation-to-growth mapping gives it the same growth acceleration $D$ years later.
 
-\section{The gap created by delayed adoption}
-\label{sec:calculation}
+\subsection{The gap created by delayed adoption}
 
-The model so far delivers a frontier growth path $g_F(t)$ that climbs from $g_0$ to $g_{\mathrm{end}}$, and delivers the same path to the developing economy $D$ years later. This section turns the delay into an income gap. Define the AI growth boost as
+The point of the model above is to derive the two assumptions stated at the beginning of the blog post and then show what follows from them.
+
+The first assumption is that AI raises frontier growth during the takeoff. Equation (7) gives an increasing frontier machine-task share $f_F(t)$. Equation (11) maps a higher machine-task share into higher growth whenever $\gfull>g_0$. Frontier growth therefore rises from $g_0$ to $\gend$. Define the resulting AI growth boost as
+
 \begin{equation}
-  b(t)\equiv g_F(t)-g_0,
-  \label{eq:boost}
+b(t)\equiv g_F(t)-g_0,
 \end{equation}
-with $b(t)=0$ before the takeoff starts.
 
-Developing countries keep their own baseline. Let $\bar g_P$ be developing-country growth in the absence of the AI boost; there is no reason it should equal $g_0$, and the calculator delays only the boost, never ordinary growth. The comparison is between two paths for the same developing economy, both starting from the same observed income $y_0$: $y^{0}(t)$ receives the boost without delay, $y^{D}(t)$ receives it $D$ years later.
+with $b(t)=0$ before the takeoff starts. During the takeoff, $b(t)$ is positive and increasing. This is the first assumption in the blog.
+
+The second assumption is that developing countries eventually receive the same growth boost, but with a lag. Equation (8) gives $f_P(t)=f_F(t-D)$. If the same machine-task share produces the same AI growth boost in both economies, the developing economy receives $b(t-D)$ when the frontier receives $b(t)$. This is the second assumption in the blog. The developing economy can still have its own ordinary growth rate. Let $\gbarP$ denote its growth rate in the absence of the AI boost.
+
+Those two assumptions are sufficient to generate an expanding delay-induced income gap during the takeoff. To isolate that effect, compare two paths for the same developing economy. Both start from income $y_0$ and share the baseline $\gbarP$. The path $y^0(t)$ receives the AI boost without delay, while $y^D(t)$ receives the same boost $D$ years later:
+
 \begin{align}
-  \frac{\dd\ln y^{0}(t)}{\dd t}
-  &=\bar g_P+b(t), \\
-  \frac{\dd\ln y^{D}(t)}{\dd t}
-  &=\bar g_P+b(t-D).
-  \label{eq:paths-growth}
+\frac{d\ln y^0(t)}{dt}&=\gbarP+b(t),\\
+\frac{d\ln y^D(t)}{dt}&=\gbarP+b(t-D).
 \end{align}
-Integrating and subtracting gives the core result:
-\begin{equation}
-  \ln\!\left(\frac{y^{0}(t)}{y^{D}(t)}\right)
-  =\int_{t-D}^{t} b(s)\dd s,
-  \label{eq:gap-main}
-\end{equation}
-with $b(s)=0$ for $s<0$. At any date, the log income gap is the slice of the AI boost that one path has received and the other has not. Starting income and ordinary developing-country growth cancel because they are common to both paths.\footnote{The cancellation means the proportional gap and the welfare number do not move when $\bar g_P$ changes. The plotted income levels and the dollar shortfall do, since both paths sit higher when the common baseline is higher.}
 
-Frontier growth reaches its endpoint at year $T$, so the boost settles at $B=g_{\mathrm{end}}-g_0$. Once both paths have received the full boost, the gap stops widening at
+Integrating and subtracting gives
+
 \begin{equation}
-  \frac{y^{0}}{y^{D}}=\e^{BD}.
-  \label{eq:steady-gap}
+\ln\left(\frac{y^0(t)}{y^D(t)}\right)=\int_{t-D}^{t} b(s)\,ds,
 \end{equation}
-Central settings: $B=16$ percentage points and $D=10$ years, so $\e^{1.6}=4.95$. A fivefold income gap, opened in 25 years, between two economies that started identical. The gap stops widening at that point; nothing in the model closes it.
+
+where $b(s)=0$ for $s<0$. The log income gap is the part of the AI boost that the immediate-adoption path has already received and the delayed path has not. Starting income and ordinary developing-country growth cancel because both paths share them.\footnote{This result isolates the gap caused by delayed adoption. The observed gap between a frontier economy and a developing economy also reflects any difference between their baseline growth rates. The delay component still evolves exactly as shown here.}
+
+Differentiating makes the expansion result explicit:
+
+\[
+\frac{d}{dt}\ln\left(\frac{y^0(t)}{y^D(t)}\right)
+=b(t)-b(t-D).
+\]
+
+This expression is positive throughout the detachment window. At first, the immediate-adoption path receives a positive boost while the delayed path receives none. Once both are in the takeoff, the immediate path is always $D$ years further along an increasing boost curve. After the immediate path reaches the endpoint at $T$, it receives the full boost while the delayed path is still catching up. The gap therefore keeps expanding until year $T+D$.
+
+Let $B=\gend-g_0$ be the boost once the takeoff is complete. After year $T+D$, both paths receive $B$, so their growth rates are again equal and the gap stops widening at
+
+\begin{equation}
+\frac{y^0}{y^D}=e^{BD}.
+\end{equation}
+
+Under the central settings, $B=16$ percentage points and $D=10$ years, so $e^{1.6}=4.95$. By year 25, income in the immediate-adoption path is almost five times income in the delayed-adoption path. The model then keeps the gap fixed. It contains no force that closes it.
 
 \section{Calibration}
-\label{sec:calibration}
 
-The central calibration is meant to be legible rather than falsely precise. The five most consequential inputs have different epistemic status, and Table~\ref{tab:calibration-summary} makes that explicit.
+I chose central values that are easy to inspect and argue with. I do not pretend the five main inputs have the same empirical basis. Table 1 says what supports each one.
 
-\begin{table}[ht]
+\begin{table}[htbp]
 \centering
 \caption{The main scenario inputs}
-\label{tab:calibration-summary}
 \small
-\begin{tabularx}{\textwidth}{@{}l>{\raggedleft\arraybackslash}p{1.65cm}>{\raggedleft\arraybackslash}p{1.8cm}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\centering\arraybackslash}p{0.11\textwidth}>{\centering\arraybackslash}p{0.12\textwidth}X@{}}
 \toprule
 Parameter & Central & Sensitivity shown & What supports it?\\
 \midrule
 $T$ & 15 years & 5--30 & A reduced-form summary of machine-cost decline and task-difficulty dispersion, informed by AI progress and slower economy-wide deployment.\\
-$f_{\max}$ & 100\% & 50--100\% & No good point estimate. A visible robustness parameter for persistent human-only, relational, or fixed-factor tasks.\\
-$g_{\mathrm{full}}$ & 18\% & 10--30\% & A bounded high-growth benchmark conditional on full automation. Theory makes such rates possible; no paper estimates 18\% as likely.\\
-$D$ & 10 years & 5--20 & Frontier-relative arrival differentials of 6--8 years for recent technologies plus a diverging intensity-of-use margin \citep{comin2018}, cross-checked against the cost-threshold model in equation \eqref{eq:tau-microfoundation}.\\
-$H$ & 25 years & user choice & An accounting window. The central value is $T+D$.\\
+$\fmax$ & 100\% & 50--100\% & No useful point estimate. A visible robustness parameter for the effective automation reached by the end of the modeled transition.\\
+$\gfull$ & 18\% & 10--30\% & The steady-state growth rate in Korinek and Suh's numerical full-automation scenarios; imported as a reduced-form benchmark rather than independently estimated here.\\
+$D$ & 10 years & 5--20 & Frontier-relative arrival differentials of 6--8 years for recent technologies, plus a widening intensity-of-use margin (Comin and Mestieri, 2018). Equation (8) provides a separate cross-check.\\
+$H$ & 25 years & User choice & The accounting window. The central value is $T+D$.\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Baseline growth rates, $g_0$ and $\bar g_P$}
+\subsection{Baseline growth rates, $g_0$ and $\gbarP$}
 
-The central settings are $g_0=2.0\%$ and $\bar g_P=2.5\%$ per year: rounded working values, not a claim that the two groups normally grow alike.\footnote{World Bank data make the heterogeneity plain: over 2016--2024, real GDP per capita grew by roughly 1.9\% a year in the United States, 5.3\% in China, $-0.3\%$ in Sub-Saharan Africa, and $-1.2\%$ in Nigeria \citep{worldbank}.} The 2.5\% input is for low- and middle-income economies excluding China; an Africa-specific exercise would reasonably use a lower value. Both inputs are editable, and $\bar g_P$ cancels out of the proportional gap in equation \eqref{eq:gap-main} in any case.
+The central settings are $g_0=2.0\%$ and $\gbarP=2.5\%$ per year. These are rounded working values, and the two groups can of course grow at very different rates.\footnote{World Bank data make the heterogeneity plain. Over 2016--2024, real GDP per capita grew by roughly 1.9\% a year in the United States, 5.3\% in China, $-0.3\%$ in Sub-Saharan Africa, and $-1.2\%$ in Nigeria (World Bank, 2026).} The 2.5\% input covers low- and middle-income economies excluding China. An Africa-specific exercise would reasonably use a lower value. Both inputs are editable, and $\gbarP$ cancels out of the proportional gap in equation (16).
 
 \subsection{Frontier takeoff length, $T$}
 
-$T$ is the number of years from the start of the frontier automation wave to the modeled growth endpoint. It is not ``years until AGI from today.'' In the falling-cost model, $T$ is roughly the spread of task difficulty divided by the rate at which machine costs fall, so it bundles technical progress with the heterogeneity of tasks and the practical difficulty of economy-wide deployment.
+$T$ measures the number of years from the start of the frontier automation wave to the modeled growth endpoint. The calendar date of AGI sits outside the model. In the falling-cost story, $T$ is roughly the spread of task difficulty divided by the rate at which machine costs fall. It therefore bundles technical progress, differences across tasks, and the practical difficulty of economy-wide deployment.
 
-The case for a short digital and research phase has become less speculative. METR's fits have the human-equivalent length of software tasks completed by frontier agents doubling roughly every four to seven months.\footnote{The broad 2019--2025 fit doubles about every 196 days; the newer post-2023 estimate is faster, around 131 days. METR emphasizes that the estimate moves with the task suite, the tasks are concentrated in software engineering, machine learning, and cybersecurity, and measurements above 16 hours are currently unreliable \citep{metr2026a,metr2026b}.} Jack Clark assigns more than 60\% probability to no-human-involved AI R\&D by the end of 2028 \citep{clark2026}; that is an informed personal forecast, and I do not use it mechanically. \citet{davidson2026} point the same way on feedbacks while staying deliberately silent on calendar timing.
+The case for a short digital and research phase has become less speculative. METR's fits have the human-equivalent length of software tasks completed by frontier agents doubling roughly every four to seven months.\footnote{The broad 2019--2025 fit doubles about every 196 days. The newer post-2023 estimate is faster, around 131 days. METR emphasizes that the estimate moves with the task suite, the tasks are concentrated in software engineering, machine learning, and cybersecurity, and measurements above 16 hours are currently unreliable (METR, 2026a,b).} Jack Clark assigns more than 60\% probability to no-human-involved AI R\&D by the end of 2028 (Clark, 2026). I treat that as an informed personal forecast and do not feed it mechanically into $T$. Davidson et al. (2026) point the same way on feedbacks while staying deliberately silent on calendar timing.
 
-So why 15 years? My rough story is that AI R\&D and software-intensive sectors could move within a few years, while capital construction, power, factories, logistics, regulation, and organizational change stretch the transition; I allow roughly another decade for those slower margins. The phases overlap, so this is not an additive estimate, and I hold the exact number loosely. The calculator exposes 5 to 30 years, and the slider goes wider.
+So why 15 years? My rough story is that AI R\&D and software-intensive sectors could move within a few years, while capital construction, power, factories, logistics, regulation, and organizational change stretch the transition. I allow roughly another decade for those slower margins. The phases overlap, so simply adding their lengths would overstate $T$. I hold 15 years loosely. The calculator exposes 5 to 30 years, and the slider goes wider.
 
-\subsection{Automation ceiling, $f_{\max}$}
+\subsection{Automation ceiling, $\fmax$}
 
-$f_{\max}$ is deliberately a scenario parameter rather than an estimate. The strongest takeoff story sets it to one. That may fail for technical reasons, including the blog post's explicit robotics assumption that machines eventually handle most physical production, but it may also fail because the set of economically relevant tasks shifts as people get richer: \citet{imas2026} argues that if AI makes standardized commodities cheap, demand may move toward goods whose value is tied to a particular human being, such as care, teaching, live performance, or status. The calculator captures this only crudely, as a lower ceiling on the task mass; it does not model shifting demand weights or a human-only sector whose relative price rises, so the Imas essay is a reason to vary $f_{\max}$, not a number with which to calibrate it. I keep 100\% central because the post asks what follows under a strong takeoff, and the calculator shows 50\%, 75\%, 90\%, and 100\% so the assumption is never hidden.
+I treat $\fmax$ as a scenario parameter because I do not have a useful point estimate. The strongest takeoff story sets it to one. That could fail for technical reasons, including the blog post's explicit robotics assumption that machines eventually handle most physical production. It could also fail because the set of economically relevant tasks changes as people get richer.
 
-\subsection{Full-automation growth benchmark, $g_{\mathrm{full}}$}
+Imas (2026) argues that if AI makes standardized commodities cheap, demand may move toward goods whose value is tied to a particular human being, such as care, teaching, live performance, or status. The calculator represents this possibility crudely through a lower ceiling on the task mass. It does not model shifting demand weights or a human-only sector whose relative price rises. The Imas essay therefore gives me a reason to vary $\fmax$, but no number with which to calibrate it.
 
-The 20\% input is a benchmark conditional on complete automation, and equation \eqref{eq:endpoint-growth} discounts it when $f_{\max}<1$. The task model shows where such a number can come from: with $Y=q_KK$, an investment share $s=0.25$, machine productivity $q_K=1$ per year, and depreciation of 5\%, capital and output grow at 20\%. This is arithmetic, not an estimate of $q_K$; it exists to show where skepticism should land. Lower replication productivity, a lower investment rate, fixed factors, or remaining human bottlenecks all pull the number down. \citet{trammell2026} show that full automation of production can produce a dramatic acceleration once machines self-replicate, and \citet{davidson2026} obtain hyperbolic growth past their feedback threshold, but neither selects 20\%. The sensible use is the 10--30\% sensitivity range, alongside the $f_{\max}$ range.\footnote{Two technical notes. When $f_{\max}<1$, a permanent human-task share preserves diminishing returns in the bare task model, so a high $g_{\mathrm{end}}$ is a within-window scenario, not a balanced-growth theorem; the calculator prices a finite transition and leaves later dynamics open. And the default depreciation of 5\% enters equations \eqref{eq:growth-map} and \eqref{eq:endpoint-growth} because the task model describes gross capital reproduction; it bends the curvature slightly and does not set the endpoints.}
+I therefore interpret $\fmax$ as the fraction of the initially human task mass that is effectively automated by the end of the modeled transition. It can be below one because machines remain technically incapable of some tasks, but also because deployment is uneconomic, complementary capital is missing, regulation prevents automation, or consumers continue to value human production. The model treats this endpoint as fixed over the accounting window; it does not claim that it must remain the ultimate automation ceiling forever.
+
+I keep $\fmax=100\%$ central because the post is deliberately conditional on a strong takeoff scenario. Lower values show what happens when powerful AI capabilities do not translate into complete economy-wide automation during the detachment window. The calculator also shows 50\%, 75\%, 90\%, and 100\%, so the assumption is always visible.
+
+\subsection{Full-automation growth benchmark, $\gfull$}
+
+The final input is the net growth rate in the limiting case in which the human-task bottleneck has disappeared. In the stripped-down accounting above,
+
+\[
+\gfull=sq_K-\delta.
+\]
+
+This decomposition is useful because it shows what the parameter represents. But I do not attempt to calibrate $s$, $q_K$, and $\delta$ separately. Current investment and depreciation rates provide some evidence, but they need not remain fixed in an economy with radically higher returns to capital. More importantly, I do not have a credible estimate of $q_K$ for an automated capital stock that includes robots, data centers, power systems, factories, mines, logistics networks, and the machinery needed to reproduce all of them.
+
+I therefore pin down $\gfull$ directly rather than pretending to know each of its components. My central value comes from the numerical AGI scenarios in Korinek and Suh (2024). Once their economy enters an AK-like regime in which labor and capital are effectively substitutable, it converges to steady-state growth of approximately 18\% per year.
+
+Their calibration also makes clear that this number is not generated by machine productivity alone. In their notation, the productivity coefficient $A$ plays the role of $q_K$. With an optimizing representative household, long-run growth is
+
+\[
+g=\frac{A-\rho-\delta}{\eta},
+\]
+
+where $\rho$ is the rate of time preference and $\eta$ is the curvature parameter in utility. Their choices $A=0.5$, $\rho=0.04$, $\delta=0.10$, and $\eta=2$ imply
+
+\[
+g=\frac{0.50-0.04-0.10}{2}=0.18.
+\]
+
+The corresponding long-run investment share is 56\%, which gives the same result through the accounting identity $g=s_{\infty}A-\delta$.
+
+This illustrates why I treat $\gfull$ as a reduced-form parameter. The same 18\% growth rate can be supported by different combinations of machine productivity, investment, and depreciation. For example, with a 25\% investment share and 5\% depreciation, it would require $q_K=0.92$; Korinek and Suh instead combine $q_K=0.5$ with a much higher endogenous investment share and 10\% depreciation. The calculator does not try to distinguish between these decompositions.
+
+I use 18\% because it is a published full-automation benchmark that is closely matched to the scenario studied here---not because it is an empirical estimate or my precise forecast. Lower machine productivity, weaker investment incentives, or binding fixed factors could produce much lower growth. Conversely, sufficiently strong feedback from automated research could make a constant endpoint inappropriate because the growth rate itself would continue to rise (Davidson et al., 2026).
+
+Equation (12) then combines this full-automation benchmark with the automation endpoint. With $g_0=2\%$, $\gfull=18\%$, and $\delta=5\%$, $\fmax=0.75$ implies $\gend=12.1\%$, while $\fmax=0.50$ implies $\gend=7.7\%$. The full 18\% benchmark is reached only when $\fmax=1$.\footnote{The calculator retains a 5\% depreciation rate when interpolating gross growth between $g_0$ and $\gfull$. Since $\gfull$ is pinned directly, this does not reproduce Korinek and Suh's complete parameterization. Changing $\delta$ changes the curvature of the interpolation but does not mechanically recalculate $\gfull$. When $\fmax<1$, a remaining human-task share also preserves diminishing returns in the bare task model, so $\gend$ describes the modeled window rather than a fully specified long-run balanced-growth path.}
+
+Lower-growth forecasts can reflect two different disagreements with the central scenario. Someone who thinks the economy will not approach complete effective automation during the window should lower $\fmax$ or increase $T$. Someone who accepts complete automation but thinks that machine capital will be expensive to reproduce, investment will remain limited, or fixed factors will bind should lower $\gfull$. The model separates these two claims, although real-world forecasts may combine both.
 
 \subsection{The productive-adoption lag, $D$}
-\label{sec:tau-calibration}
 
-Equation \eqref{eq:tau-microfoundation} interprets $D$ as the time falling machine costs need to overcome a poorer economy's less favorable machine-to-labor cost ratio. I cannot estimate the wedge directly. The closest quantitative anchor is \citet{comin2018}, who estimate diffusion paths for 25 major technologies across 139 countries. Their estimates take some care to use, because their headline lag starts the clock at a different place than this model's $D$, and it captures only one of two margins that $D$ has to carry.
+Equation (8) interprets $D$ as the time falling machine costs need to overcome a poorer economy's less favorable machine-to-labor cost ratio. I cannot estimate that wedge directly. The closest quantitative anchor is Comin and Mestieri (2018), who estimate diffusion paths for 25 major technologies across 139 countries.
 
-Start with the clock. Comin and Mestieri's adoption lag counts years between a technology's \emph{invention} and its arrival in a country, and rich countries have positive lags too. This model's $D$ starts at the \emph{frontier's} adoption, since $t=0$ is the start of the frontier takeoff. The object that maps to $D$ is therefore the difference between poor-country and rich-country lags, which is roughly the spread of their estimates rather than their mean.
+Their estimates need two adjustments. Their headline lag starts the clock at invention, while this model starts it at frontier adoption. Also, $D$ has to carry both the arrival of a technology and how intensively it is used once it arrives.
 
-\begin{table}[ht]
+Start with the clock. Comin and Mestieri's adoption lag counts years between a technology's invention and its arrival in a country. Rich countries have positive lags too. Here $t=0$ marks the start of the frontier takeoff, so the relevant object is the difference between poor-country and rich-country lags. That is roughly the spread of their estimates.
+
+\begin{table}[htbp]
 \centering
-\caption{Arrival lags from invention, selected technologies \citep[Table 1]{comin2018}}
-\label{tab:lags}
+\caption{Arrival lags from invention for selected technologies}
 \small
-\begin{tabular}{lrrr}
+\begin{tabular}{@{}lccc@{}}
 \toprule
 Technology & Mean & Median & P10--P90\\
 \midrule
@@ -276,49 +372,62 @@ Cellphones & 14 years & 16 & 11--19\\
 All 25 technologies & 42 years & 37 & 8--82\\
 \bottomrule
 \end{tabular}
+\par\vspace{0.25em}
+\footnotesize\emph{Source: Comin and Mestieri (2018), Table 1.}
 \end{table}
 
-Reading the tenth percentile as the fast adopters and the ninetieth as the slow ones, the frontier-relative arrival differential is about 6 years for the internet and personal computers and about 8 for cellphones. Those numbers, not the 6-to-14-year means, are the arrival-margin anchor for $D$.\footnote{Their lags are identified from the concave portion of historical diffusion curves and carry real estimation error, and their 139-country sample is not weighted like this calculator's LMIC-excluding-China block. Neither seems likely to change the order of magnitude.}
+Reading the tenth percentile as the fast adopters and the ninetieth as the slow ones, the frontier-relative spread is about 6 years for the internet and personal computers and about 8 years for cellphones. That spread is the useful arrival-margin anchor for $D$.\footnote{Their lags are identified from the concave portion of historical diffusion curves and carry real estimation error. Their 139-country sample is also weighted differently from the calculator's LMIC-excluding-China block. Neither issue seems likely to change the order of magnitude.}
 
-The second margin pushes the other way. Comin and Mestieri also estimate the \emph{intensity of use}: conditional on arrival, how heavily a country uses the technology, read off the vertical shift of the same diffusion curve. The average intensity in non-Western countries is 47\% of the Western level, the 90th-to-10th percentile spread is roughly eightfold, and the two margins have moved in opposite directions over two centuries: arrival lags converged while intensity gaps widened, most of all for recent technologies. They attribute most of the income divergence since the mid-1800s to this second margin. The $D$ in this model shifts the whole productive-use path, so it must absorb both margins: the arrival differential and the slower, shallower penetration that follows.\footnote{Strictly, a \emph{permanent} intensity shortfall is not a lag at all. In this model's terms it is a lower developing-country ceiling, an $f_{\max}$ gap that shrinks the eventual boost rather than delaying it, and no value of $D$ can represent it. Folding intensity into extra years of delay is the simple, conservative reading.}
+Then there is intensity of use. Conditional on arrival, Comin and Mestieri measure how heavily a country uses the technology from the vertical shift of the same diffusion curve. Average intensity in non-Western countries is 47\% of the Western level, and the 90th-to-10th percentile spread is roughly eightfold. Arrival lags narrowed over two centuries, while intensity gaps widened, especially for recent technologies. They attribute most of the income divergence since the mid-1800s to this second margin.
 
-The two corrections pull in opposite directions and land somewhere sensible. An arrival differential of 6 to 8 years for digital-era technologies, plus a few years for the intensity margin, is how I read the central value of 10. The 15- and 20-year rows in the sensitivity table are live possibilities rather than stress tests, and I put real weight on them.
+The $D$ in this model shifts the whole productive-use path. It therefore has to absorb the arrival differential and the slower, shallower penetration that follows.\footnote{A permanent intensity shortfall behaves differently from a horizontal lag. In this model it would lower the developing-country ceiling, creating an $\fmax$ gap that shrinks the eventual boost. No value of $D$ can reproduce that path exactly. Folding intensity into a few extra years of delay is the simple, conservative approximation.}
 
-Two cross-checks. The cost-threshold model reproduces the central value from independent inputs: a tenfold cost-ratio wedge and a three-year halving time give $D=3\log_2(10)\approx10$ years, per equation \eqref{eq:tau-halving-time}. And the contemporary bottleneck discussion, scarce compute and Clark's economy-wide ``Amdahl's law'' examples \citep{clark2026}, is a reminder that an AI lag runs through electricity, machinery, finance, complementary skills, and firm reorganization. None of those arrive at app-store speed.\footnote{Early direct evidence points the same way even for the consumer margin: an IMF analysis of Windows-device telemetry finds LLM use already lags substantially in poorer countries (\url{https://www.imf.org/-/media/files/publications/dp/2026/english/upaiea.pdf}).}
+The two adjustments pull in opposite directions and land somewhere sensible. I read the central value of 10 years as a 6--8 year arrival differential for digital-era technologies plus a few years for the intensity margin. The 15- and 20-year rows in the sensitivity table are live possibilities, and I put real weight on them.
+
+Two cross-checks help. First, a tenfold cost-ratio wedge and a three-year halving time give $D=3\log_2(10)\approx10$ years through equation (9). Second, the contemporary bottleneck discussion, including scarce compute and Clark's economy-wide ``Amdahl's law'' examples (Clark, 2026), points to electricity, machinery, finance, complementary skills, and firm reorganization. None of those arrive at app-store speed.\footnote{Early direct evidence points the same way even for the consumer margin. An IMF analysis of Windows-device telemetry finds that LLM use already lags substantially in poorer countries: \url{https://www.imf.org/-/media/files/publications/dp/2026/english/upaiea.pdf}.}
 
 \subsection{Evaluation horizon, $H$}
 
-$H$ is the last year in the charts and welfare totals. Centrally $H=T+D=25$ years: the frontier boost reaches its endpoint at year $T$, and the lagged path receives the full boost at $T+D$, so the central window covers exactly the period in which the lag is opening the gap. The blog post calls this period the detachment window.
+$H$ is the last year in the charts and welfare totals. Centrally, $H=T+D=25$ years. The frontier boost reaches its endpoint at year $T$, and the lagged path receives the full boost at $T+D$. The central window therefore covers the whole period in which the lag is opening the gap. The blog post calls this the detachment window.
 
-I stop there because what happens next is much less disciplined by the model. Under the current specification both developing-country paths eventually grow at $\bar g_P+B$; the proportional gap stops widening and does not mechanically close. Four continuations span the range. If growth stays at $g_{\mathrm{end}}$, the gap persists at $\e^{BD}$. If the boost is transient, equation \eqref{eq:gap-main} implies the gap closes completely, since with $\int_0^\infty b(s)\dd s$ finite, $\lim_{t\to\infty}\int_{t-D}^{t}b(s)\dd s=0$: the follower rides the boost's tail after the frontier has slowed. If the boost keeps growing, so does the gap. And if the follower outgrows the frontier after the window, the gap closes at high growth, which requires the post-window engine to be non-rival ideas rather than owned capital. A transition this large may also allocate more than income: ownership of self-replicating capital, military and political power, the ability to write rules. Karnofsky's ``competition'' frame is one reason not to assume a benign phase two by default \citep{karnofsky2021}. The calculator therefore prices phase one and stops. The welfare inside the window is already large, and the size of the gap at its end may shape whatever comes next.
+I stop there because the model has much less to say about what follows. Under the current specification, both developing-country paths eventually grow at $\gbarP+B$. The proportional gap stops widening and does not mechanically close. Four continuations cover the main possibilities discussed in the blog post.
+
+\begin{enumerate}[label=\textbf{Future \arabic*.},leftmargin=5.2em]
+\item \textbf{The plateau.} If growth stays at $\gend$, the gap persists at $e^{BD}$.
+\item \textbf{The fade.} If the boost is transient, equation (16) implies that the gap eventually closes. With $\int_0^\infty b(s)\,ds$ finite,
+\[
+\lim_{t\to\infty}\int_{t-D}^{t}b(s)\,ds=0.
+\]
+The follower rides the tail of the boost after the frontier has slowed.
+\item \textbf{The singularity.} If the boost keeps growing, the gap keeps growing too.
+\item \textbf{The convergence.} If the follower outgrows the frontier after the window, the gap closes at high growth. This would need the post-window engine to run on non-rival ideas that can be copied freely. Owned capital comes with a price tag and a shipping delay.
+\end{enumerate}
+
+A transition this large may also allocate more than income. It may determine ownership of self-replicating capital, military and political power, and the ability to write rules. Karnofsky's ``competition'' frame is one reason to be cautious about assuming a benign second phase (Karnofsky, 2021). The calculator prices phase one and stops. Welfare inside the window is already large, and the size of the gap at its end may shape whatever comes next.
 
 \section{From income paths to welfare and dollars}
-\label{sec:welfare}
 
-Let $N_0$ be the covered population, growing at rate $n$, so $N(t)=N_0\e^{nt}$. The welfare calculation uses log utility: $V$ is the dollar value assigned to one unit of log income for one person-year, and $\rho$ the welfare discount rate,
-\begin{equation}
-  W(D)
-  =V\int_0^H N(t)
-   \ln\!\left(\frac{y^{0}(t)}{y^{D}(t)}\right)
-   \e^{-\rho t}\dd t.
-  \label{eq:welfare-def}
-\end{equation}
-The default $V=\CG 50{,}000$ makes a 1\% income increase for one person for one year worth about $\CG 500$; this is a normative conversion, and it is editable. For intuition, the calculator restates $W$ in lives-equivalent units, dividing by the value of a statistical life implied by the same conventions ($\CG 100{,}000$ per DALY times 33 DALYs per life, or $\CG 3.3$ million); the central welfare gap is equivalent to roughly 2.1 billion lives. The calculator also reports the present value of income not realized under the lagged path, at dollar discount rate $r$ (4\% centrally, with $\rho=0$ for welfare):
-\begin{equation}
-  S(D)
-  =\int_0^H N(t)
-   \left[y^{0}(t)-y^{D}(t)\right]
-   \e^{-rt}\dd t.
-  \label{eq:dollars}
-\end{equation}
-Both comparisons are between the two developing-country paths, so both are exactly zero at $D=0$.\footnote{The browser code evaluates the integrals with 120 midpoint steps per year, updating income as $y(t+\Delta t)=y(t)\exp(g(t+\Delta t/2)\Delta t)$. Refining the grid moves the central estimate by far less than the displayed precision.}
+Let $N_0$ be the covered population, growing at rate $n$, so $N(t)=N_0e^{nt}$. The welfare calculation uses log utility. Let $V$ be the dollar value assigned to one unit of log income for one person-year, and let $\rho$ be the welfare discount rate:
 
-\begin{table}[ht]
+\begin{equation}
+W(D)=V\int_0^H N(t)\ln\left(\frac{y^0(t)}{y^D(t)}\right)e^{-\rho t}\,dt.
+\end{equation}
+
+The default $V=\CG50{,}000$ makes a 1\% income increase for one person for one year worth about \CG500. This conversion is normative and editable. For intuition, the calculator restates $W$ in lives-equivalent units by dividing by the value of a statistical life implied by the same conventions. The calculation uses \CG100{,}000 per DALY and 33 DALYs per life, or \CG3.3 million. The central welfare gap is equivalent to roughly 1.9 billion lives.
+
+The calculator also reports the present value of income not realized under the lagged path. Let $r$ be the dollar discount rate, set to 4\% centrally while $\rho=0$ for welfare:
+
+\begin{equation}
+S(D)=\int_0^H N(t)\left[y^0(t)-y^D(t)\right]e^{-rt}\,dt.
+\end{equation}
+
+Both comparisons are between the two developing-country paths, so both equal zero when $D=0$.\footnote{The browser code evaluates the integrals with 120 midpoint steps per year, updating income as $y(t+\Delta t)=y(t)\exp(g(t+\Delta t/2)\Delta t)$. Refining the grid moves the central estimate by far less than the displayed precision.}
+
+\begin{table}[H]
 \centering
 \caption{Central inputs and outputs}
-\label{tab:central}
 \small
-\begin{tabularx}{\textwidth}{@{}l>{\raggedleft\arraybackslash}p{2.0cm}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}X@{}}
 \toprule
 Input or output & Central value & Interpretation\\
 \midrule
@@ -326,209 +435,167 @@ $T$ & 15 years & Length of the frontier automation transition\\
 $D$ & 10 years & Effective delay in productive adoption\\
 $H$ & 25 years & Central detachment window, $T+D$\\
 $g_0$ & 2\% & Frontier baseline growth before the takeoff\\
-$f_{\max}$ & 100\% & Share of remaining task mass eventually automated\\
-$g_{\mathrm{full}}$ & 18\% & Growth benchmark conditional on full automation\\
-$g_{\mathrm{end}}$ & 18\% & Implied within-window endpoint under the central $f_{\max}$\\
+$\fmax$ & 100\% & Share of remaining task mass effectively automated by the end of the transition\\
+$\gfull$ & 18\% & Imported growth benchmark conditional on full automation\\
+$\gend$ & 18\% & Implied within-window endpoint under the central $\fmax$\\
 $\delta$ & 5\% & Depreciation used in the growth interpolation\\
-$\bar g_P$ & 2.5\% & Separate developing-country baseline growth\\
+$\gbarP$ & 2.5\% & Separate developing-country baseline growth\\
 $N_0$ & 5.4 billion & Rounded LMIC population excluding China\\
 $y_0$ & \$4,200 & Rounded starting GDP per capita\\
-$V$ & $\CG 50{,}000$ & Value of one log-income unit per person-year\\
-$\rho$, $r$ & 0\%, 4\% & Welfare and dollar discount rates\\
-$W(10)$ & $\CG 6.14$ quadrillion & Welfare gap over 25 years\\
-$W(10)/\CG3.3\mathrm{M}$ & 1.86 billion & Lives-equivalent restatement of the welfare gap\\
+$V$ & \CG50,000 & Value of one log-income unit per person-year\\
+$\rho,r$ & 0\%, 4\% & Welfare and dollar discount rates\\
+$W(10)$ & \CG6.14 quadrillion & Welfare gap over 25 years\\
+$W(10)$/\CG3.3M & 1.86 billion & Lives-equivalent restatement of the welfare gap\\
 $S(10)$ & \$1.25 quadrillion & Discounted income shortfall\\
-$W(10)-W(9)$ & $\CG 381$ trillion & Welfare value of one year faster adoption\\
+$W(10)-W(9)$ & \CG381 trillion & Welfare value of one year faster adoption\\
 $y^0(H)/y^{10}(H)$ & 4.95 & Income ratio at the end of the window\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The result moves a great deal with the main scenario choices. Table~\ref{tab:sensitivity} changes one at a time and holds the 25-year horizon fixed.
+The result moves a great deal with the main scenario choices. Table 4 changes one input at a time and holds the 25-year horizon fixed.
 
-\begin{table}[ht]
+The last row reverses the order of the labels because a shorter takeoff creates a larger gap inside a fixed window. Section 1.2 also shows why the fast-takeoff, long-lag corner is internally strained. The same cost decline that compresses $T$ tends to compress $D$. These sensitivities tell us much more than the second decimal place of the central estimate.
+
+The population, income, and baseline-growth inputs are rounded from the World Bank's World Development Indicators. China is excluded because the motivating scenario treats it as part of the frontier (World Bank, 2026). These inputs set the scale of the calculation. I have not forecast them over the window.
+
+\begin{table}[H]
 \centering
 \caption{Selected one-at-a-time welfare sensitivities}
-\label{tab:sensitivity}
 \small
-\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}*{3}{>{\raggedright\arraybackslash}X}@{}}
 \toprule
 Parameter varied & Lower case & Central case & Higher case\\
 \midrule
-Adoption lag $D$ & 5 years: $\CG 3.71$ quadrillion & 10 years: $\CG 6.14$ quadrillion & 20 years: $\CG 7.57$ quadrillion\\
-Automation ceiling $f_{\max}$ & 50\%: $\CG 2.28$ quadrillion & 75\%: $\CG 3.96$ quadrillion & 100\%: $\CG 6.14$ quadrillion\\
-Full-automation benchmark $g_{\mathrm{full}}$ & 10\%: $\CG 3.17$ quadrillion & 18\%: $\CG 6.14$ quadrillion & 30\%: $\CG 10.42$ quadrillion\\
-Takeoff length $T$ & 30 years: $\CG 2.43$ quadrillion & 15 years: $\CG 6.14$ quadrillion & 5 years: $\CG 9.00$ quadrillion\\
+Adoption lag $D$ & 5 years: \CG3.71 quadrillion & 10 years: \CG6.14 quadrillion & 20 years: \CG7.57 quadrillion\\
+Automation ceiling $\fmax$ & 50\%: \CG2.28 quadrillion & 75\%: \CG3.96 quadrillion & 100\%: \CG6.14 quadrillion\\
+Growth benchmark $\gfull$ & 10\%: \CG3.17 quadrillion & 18\%: \CG6.14 quadrillion & 30\%: \CG10.42 quadrillion\\
+Takeoff length $T$ & 30 years: \CG2.43 quadrillion & 15 years: \CG6.14 quadrillion & 5 years: \CG9.00 quadrillion\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The last row reverses the order of the labels because a shorter takeoff creates a larger gap inside a fixed window. Recall from Section~\ref{sec:tau-microfoundation} that the fast-takeoff, long-lag corner is internally strained: the same cost decline that compresses $T$ tends to compress $D$. These sensitivities are more informative than the second decimal place of the central estimate.
-
-The population, income, and baseline-growth inputs are rounded from the World Bank's World Development Indicators, with China excluded because the motivating scenario treats it as part of the frontier \citep{worldbank}. They are scale parameters, not forecasts.
-
 \section{Limitations and scope}
 
-\begin{enumerate}
-  \item \textbf{The automation ceiling is not estimated.} $f_{\max}$ makes the full-automation assumption visible, but current evidence does not say whether the economically relevant ceiling is 60\%, 90\%, or 100\%.
+\begin{enumerate}[leftmargin=1.8em,itemsep=0.6em]
+\item \textbf{I do not estimate the effective automation endpoint.} $\fmax$ makes the central full-automation assumption visible. Current evidence does not tell us whether 60\%, 90\%, or 100\% of the initially human task mass will be effectively automated during the modeled window.
 
-  \item \textbf{A fixed task share is not a model of structural change.} If automated goods become cheap and demand shifts toward relational or human-intrinsic services, the expenditure weight on unautomated tasks may rise. The $f_{\max}$ sensitivity is only a rough proxy for the mechanism in \citet{imas2026}.
+\item \textbf{A fixed task share misses structural change.} If automated goods become cheap and demand shifts toward relational or human-intrinsic services, the expenditure weight on unautomated tasks may rise. The $\fmax$ sensitivity is only a rough proxy for the mechanism in Imas (2026).
 
-  \item \textbf{The full-automation growth benchmark is assumed.} The task and research-feedback models explain why a sharp acceleration is possible. They do not estimate $g_{\mathrm{full}}=18\%$.
+\item \textbf{I import rather than estimate the full-automation growth benchmark.} The central $\gfull=18\%$ comes from the numerical AGI calibration in Korinek and Suh (2024). It is not a general implication of full automation. It bundles assumptions about the productivity of reproducible capital, depreciation, household preferences, and endogenous investment. Fixed-factor bottlenecks could make the rate much lower; strong research feedbacks could make a constant endpoint inappropriate because growth would continue accelerating.
 
-  \item \textbf{The falling-cost story motivates the takeoff curve; it does not estimate it.} A logistic path follows from a log-logistic spread of task difficulty and roughly exponential machine-cost declines. The calculator still does not estimate the difficulty distribution, $\lambda$, research productivity, investment behavior, fixed factors, or the joint evolution of capital and labor productivity.
+\item \textbf{Falling costs motivate the takeoff curve.} A logistic path follows from a log-logistic spread of task difficulty and roughly exponential machine-cost declines. The calculator leaves the difficulty distribution, $\lambda$, research productivity, investment behavior, fixed factors, and the joint evolution of capital and labor productivity unestimated.
 
-  \item \textbf{Partial automation makes the long run especially uncertain.} If a human-task bottleneck remains, the task model keeps diminishing returns to capital. The endpoint is a within-window scenario, not a proof that elevated growth persists.
+\item \textbf{Partial automation makes the long run especially uncertain.} If a human-task bottleneck remains, the task model keeps diminishing returns to capital. The endpoint describes the modeled window. Elevated growth may or may not persist after it.
 
-  \item \textbf{One lag carries several margins.} Arrival, profitability, capital installation, organizational adoption, and intensity of use are different things. Section~\ref{sec:tau-microfoundation} shows how wages and deployment costs generate a horizontal lag, and Section~\ref{sec:tau-calibration} folds the intensity margin into extra years, but a permanent intensity shortfall would act like a lower ceiling instead of a delay, and the model cannot express that with $D$ alone. The derivation also assumes a common task mix and a common machine-cost decline; where those differ, the effective lag drifts over the transition.
+\item \textbf{One lag bundles several margins.} Arrival, profitability, capital installation, organizational adoption, and intensity of use are different things. Section 1.2 shows how wages and deployment costs generate a horizontal lag. Section 2.5 folds the intensity margin into extra years. A permanent intensity shortfall would instead lower the ceiling, and $D$ alone cannot express it. The derivation also assumes a common task mix and a common machine-cost decline. When those differ, the effective lag drifts over the transition.
 
-  \item \textbf{Historical lags come from technologies with ordinary payoffs.} Comin and Mestieri's lags are equilibrium outcomes under the adoption incentives of tractors, telephones, and the internet. A growth explosion changes those incentives radically, and the direction is not obvious: enormous returns should pull adoption forward if the binding constraint is incentive, but not if it is capacity, scarce dollars, power, skills, and a world supply of machines price-rationed to high-wage markets first. The threshold model in Section~\ref{sec:tau-microfoundation} is a partial defense, since adoption timing there depends only on the cost crossing and not on how valuable the crossing is, but that is an artifact of assuming away fixed adoption costs.
+\item \textbf{Historical lags come from technologies with ordinary payoffs.} Comin and Mestieri's lags are equilibrium outcomes under the adoption incentives of tractors, telephones, and the internet. A growth explosion could change those incentives sharply. Huge returns should pull adoption forward when incentives are the binding constraint. They may do little when the constraints are capacity, scarce dollars, power, skills, or a world supply of machines price-rationed to high-wage markets first. The threshold model offers a partial defense because adoption timing depends on the cost crossing. That feature also reflects the simplifying assumption that fixed adoption costs are absent.
 
-  \item \textbf{The same AI boost is eventually assumed to arrive.} The two counterfactual paths receive the same proportional boost. Persistent differences in complementary capital, institutions, ownership, or sectoral composition could make the eventual boost smaller as well as later. The $f_{\max}$ and $D$ sensitivities capture parts of that concern, not all of it.
+\item \textbf{The model assumes that the same AI boost eventually arrives.} Both counterfactual paths receive the same proportional boost. Persistent differences in complementary capital, institutions, ownership, or sectoral composition could make the eventual boost smaller as well as later. The $\fmax$ and $D$ sensitivities capture parts of that concern, but not all of it.
 
-  \item \textbf{There is no general equilibrium.} The model omits trade, capital flows, migration, exchange rates, ownership of AI capital, political responses, and terms-of-trade effects. Any of these could narrow or widen the gap.
+\item \textbf{General-equilibrium effects are absent.} The model omits trade, capital flows, migration, exchange rates, ownership of AI capital, political responses, and terms-of-trade effects. Any of these could narrow or widen the gap.
 
-  \item \textbf{The representative developing-country block hides distribution.} GDP per capita can rise while gains remain very uneven across countries and people.
+\item \textbf{The representative developing-country block hides distribution.} GDP per capita can rise while gains remain very uneven across countries and people.
 
-  \item \textbf{The post-window world is not modeled.} The specification makes the gap stop widening after both paths reach the endpoint. It establishes neither eventual convergence nor permanent lock-in.
+\item \textbf{The model stops at $H$.} Once both paths reach the endpoint, the specification makes the gap stop widening. It leaves eventual convergence and permanent lock-in open.
 \end{enumerate}
 
-The central number is not something I would bet on literally. The more robust point is the scale arithmetic. If growth at the frontier becomes very fast, even a modest delay creates a large proportional income gap. Partial automation can shrink that gap substantially; it does not automatically make it small. Multiplied by billions of people and several years, the welfare stakes become enormous quickly.
+The central number is too fragile for a literal bet. The scale arithmetic is harder to escape. Fast frontier growth turns even a modest delay into a large proportional income gap. Partial automation shrinks the gap, though it can still remain large. Multiply that gap by billions of people and several years and the welfare stakes become enormous very quickly.
 
 \appendix
-
 \section{Derivations}
 
-\subsection{Capital growth and the interpolation in equation \eqref{eq:growth-map}}
-\label{app:derivation}
+\subsection{Capital growth and the interpolation in equation (11)}
 
-Define capital per effective worker $x\equiv K/(AL)$ and the entropy term $\mathcal E(f)\equiv-f\ln f-(1-f)\ln(1-f)$, so that equation \eqref{eq:aggregate-task} can be written $Y=AL\,\e^{\mathcal E(f)}x^f$. With $\dot K=sY-\delta K$,
-\begin{equation}
-  g_K+\delta=s\,\frac{Y}{K}=s\,\e^{\mathcal E(f)}x^{-(1-f)}.
-  \label{eq:appendix-gk}
-\end{equation}
-As $f$ rises the drag exponent $1-f$ shrinks: reproducible capital is less constrained by the tasks that still require people. Taking logs,
-\begin{equation}
-  \ln(g_K+\delta)
-  =\ln s+\mathcal E(f)-(1-f)\ln x.
-  \label{eq:appendix-log}
-\end{equation}
-Write $f=f_0+(1-f_0)q$, where $f_0$ is the machine-task share before the modeled wave and $q=f_{\max}a(t)$ is progress through the remaining task mass. Holding $x$ at a representative value and absorbing the bounded term $\mathcal E(f)$ into the endpoints, $\ln(g_K+\delta)$ is approximately linear in $q$. Pinning the approximation to $g_0$ at $q=0$ and $g_{\mathrm{full}}$ at $q=1$ gives
-\begin{equation}
-  \ln(g_F+\delta)
-  =(1-q)\ln(g_0+\delta)+q\ln(g_{\mathrm{full}}+\delta),
-\end{equation}
-which is equation \eqref{eq:growth-map}; substituting $q=f_{\max}$ gives equation \eqref{eq:endpoint-growth}. The pinning is also why $f_0$ never needs a number: whatever automation already exists is inside observed $g_0$. The implied curvature over the full transition is $\beta=\ln[(g_{\mathrm{full}}+\delta)/(g_0+\delta)]$, so there is no separate convexity input.
+Define capital per effective worker $x\equiv K/(AL)$ and the entropy term $E(f)\equiv-f\ln f-(1-f)\ln(1-f)$. Equation (4) can then be written $Y=ALe^{E(f)}x^f$. With $\dot K=sY-\delta K$,
 
-Capital growth is not exactly GDP growth during the transition. Differentiating the production function exactly,
 \begin{equation}
-  g_Y
-  =f g_K+(1-f)g_{AL}
-   +\dot f\ln\!\left(\frac{K/f}{AL/(1-f)}\right),
-  \label{eq:exact-gdp-growth}
+g_K+\delta=s\frac{Y}{K}=se^{E(f)}x^{-(1-f)}.
 \end{equation}
-where $g_{AL}$ is growth of effective labor and the last term is the direct effect of moving the task boundary. Estimating this would require a much richer calibration; the endpoint-pinned curve is a transparent shortcut.
+
+As $f$ rises, the drag exponent $1-f$ shrinks. Reproducible capital is less constrained by the tasks that still require people. Taking logs gives
+
+\begin{equation}
+\ln(g_K+\delta)=\ln s+E(f)-(1-f)\ln x.
+\end{equation}
+
+Let $u\equiv(f-f_0)/(1-f_0)$ be the fraction of the task mass that was human at the start of the wave and has since been automated. This is only a rescaling of $f$, not a second automation variable. Both $x$ and the entropy term $E(f)$ generally change during the transition, so the task model does not by itself imply a log-linear relationship between automation and gross growth. I therefore use an endpoint-pinned approximation: I approximate $\ln(g_F+\delta)$ by the straight line in $u$ connecting the observed baseline growth rate and the imported full-automation benchmark. This discards the curvature generated by $E(f)$ and changes in $x$, but provides a transparent mapping with no additional free curvature parameter. Pinning the approximation to $g_0$ at $u=0$ and $\gfull$ at $u=1$ gives
+
+\begin{equation}
+\ln(g_F+\delta)=(1-u)\ln(g_0+\delta)+u\ln(\gfull+\delta).
+\end{equation}
+
+Substituting $u=(f_F-f_0)/(1-f_0)$ gives equation (11), and substituting $u=\fmax$ gives equation (12). The pinning removes the need to estimate $f_0$ because observed $g_0$ already contains whatever automation exists today. The implied curvature over the full transition is $\beta=\ln[(\gfull+\delta)/(g_0+\delta)]$, so the endpoints determine the mapping.
+
+Capital growth and GDP growth differ during the transition. Exact differentiation of the production function gives
+
+\begin{equation}
+g_Y=fg_K+(1-f)g_{AL}+\dot f\ln\left(\frac{K/f}{AL/(1-f)}\right),
+\end{equation}
+
+where $g_{AL}$ is growth of effective labor and the last term is the direct effect of moving the task boundary. A full calibration would need much more structure. The endpoint-pinned curve is the transparent shortcut I use here.
+
+The normalization in equation (4) suppresses $q_K$. Restoring it would scale the gross return to capital, and at full automation the accounting identity becomes $g_K+\delta=sq_K$. Since both the investment share and $q_K$ may change sharply in the scenario of interest, I do not infer $\gfull$ from current values of either one. Instead, I import a net endpoint growth rate from Korinek and Suh's numerical full-automation scenario and use equation (11) only to interpolate between the observed baseline and that endpoint.
 
 \subsection{Why a logistic automation path}
-\label{app:logistic}
 
-Take logs of the threshold condition \eqref{eq:difficulty-threshold}: task $i$ is automated when $\ln\kappa_i\leq\lambda t+\ln c^L_j-\ln\omega_j$. If log difficulty across the automatable task mass is logistically distributed with midpoint $\mu$ and scale $\nu$, the automated fraction is
-\begin{equation}
-  a_j(t)=\sigma\!\left(\frac{\lambda t+\ln c^L_j-\ln\omega_j-\mu}{\nu}\right),
-\end{equation}
-an S-curve in time. The time to move from 5\% to 95\% of the mass is
-\begin{equation}
-  T_{5\text{--}95}=\frac{2\nu\ln 19}{\lambda}
-  \simeq\frac{5.9\nu}{\lambda},
-  \label{eq:transition-length-structural}
-\end{equation}
-so a short takeoff can come from fast machine-cost declines, a narrow spread of task difficulty, or both. The factor 6 in equation \eqref{eq:automation-logistic} is a rounded version of $2\ln19\approx5.9$. Setting two countries' arguments equal and solving for the time shift gives equation \eqref{eq:tau-microfoundation}; the difficulty distribution cancels, which is why $D$ does not depend on it. Dividing \eqref{eq:tau-microfoundation} by \eqref{eq:transition-length-structural} shows $D/T_{5\text{--}95}=\ln[(\omega_P/c^L_P)/(\omega_F/c^L_F)]/(2\nu\ln19)$: the ratio of the lag to the takeoff length is independent of $\lambda$.
+Take logs of the threshold condition in equation (6). Task $i$ is automated when $\ln\kappa_i\leq\lambda t+\ln\cL_j-\ln\omega_j$. If log difficulty is logistically distributed with midpoint $\mu$ and scale $\nu$, the machine-task share is
 
-\begin{thebibliography}{99}
+\begin{equation}
+f_j(t)=\sigma\left(\frac{\lambda t+\ln\cL_j-\ln\omega_j-\mu}{\nu}\right),
+\end{equation}
+
+an S-curve in time. The time to move from 5\% to 95\% of the relevant task mass is
+
+\begin{equation}
+T_{5\text{--}95}=\frac{2\nu\ln19}{\lambda}\simeq\frac{5.9\nu}{\lambda}.
+\end{equation}
+
+A short takeoff can therefore come from fast machine-cost declines, a narrow spread of task difficulty, or both. Equation (7) truncates and rescales this logistic over the modeled transition, starts it at $f_0$, and caps it at $f_\infty=f_0+(1-f_0)\fmax$. The factor 6 is a rounded version of $2\ln19\approx5.9$.
+
+Set the two countries' logistic arguments equal and solve for the time shift. This gives equation (8). The difficulty distribution cancels, which is why $D$ does not depend on it. Dividing equation (8) by equation (25) gives
+
+\[
+\frac{D}{T_{5\text{--}95}}
+=
+\frac{\ln[(\omega_P/\cL_P)/(\omega_F/\cL_F)]}{2\nu\ln19}.
+\]
+
+The ratio of the lag to the takeoff length is independent of $\lambda$.
+
+\section*{References}
+\addcontentsline{toc}{section}{References}
 \small
 
-\bibitem[Acemoglu and Autor(2011)]{acemoglu2011}
-Acemoglu, Daron, and David Autor. 2011.
-``Skills, Tasks and Technologies: Implications for Employment and Earnings.'' In \textit{Handbook of Labor Economics}, Vol.~4B, edited by Orley Ashenfelter and David Card, 1043--1171. Amsterdam: Elsevier.
-\href{https://doi.org/10.1016/S0169-7218(11)02410-5}{doi:10.1016/S0169-7218(11)02410-5}.
+\refitem{Acemoglu, Daron, and David Autor. 2011. ``Skills, Tasks and Technologies: Implications for Employment and Earnings.'' In \emph{Handbook of Labor Economics}, Vol. 4B, edited by Orley Ashenfelter and David Card, 1043--1171. Amsterdam: Elsevier. \href{https://doi.org/10.1016/S0169-7218(11)02410-5}{doi:10.1016/S0169-7218(11)02410-5}.}
 
-\bibitem[Acemoglu and Restrepo(2018)]{acemoglu2018}
-Acemoglu, Daron, and Pascual Restrepo. 2018.
-``The Race between Man and Machine: Implications of Technology for Growth, Factor Shares, and Employment.''
-\textit{American Economic Review} 108(6): 1488--1542.
-\href{https://doi.org/10.1257/aer.20160696}{doi:10.1257/aer.20160696}.
+\refitem{Acemoglu, Daron, and Pascual Restrepo. 2018. ``The Race between Man and Machine: Implications of Technology for Growth, Factor Shares, and Employment.'' \emph{American Economic Review} 108(6): 1488--1542. \href{https://doi.org/10.1257/aer.20160696}{doi:10.1257/aer.20160696}.}
 
-\bibitem[Aghion, Jones, and Jones(2019)]{aghion2019}
-Aghion, Philippe, Benjamin F. Jones, and Charles I. Jones. 2019.
-``Artificial Intelligence and Economic Growth.'' In \textit{The Economics of Artificial Intelligence: An Agenda}, edited by Ajay Agrawal, Joshua Gans, and Avi Goldfarb. Chicago: University of Chicago Press.
-Working-paper version: \href{https://doi.org/10.3386/w23928}{doi:10.3386/w23928}.
+\refitem{Aghion, Philippe, Benjamin F. Jones, and Charles I. Jones. 2019. ``Artificial Intelligence and Economic Growth.'' In \emph{The Economics of Artificial Intelligence: An Agenda}, edited by Ajay Agrawal, Joshua Gans, and Avi Goldfarb. Chicago: University of Chicago Press. Working-paper version: \href{https://doi.org/10.3386/w23928}{doi:10.3386/w23928}.}
 
-\bibitem[Clark(2026)]{clark2026}
-Clark, Jack. 2026.
-``Import AI 455: Automating AI Research.''
-\textit{Import AI}, May 4.
-\url{https://jack-clark.net/2026/05/04/import-ai-455-automating-ai-research/}.
+\refitem{Clark, Jack. 2026. ``Import AI 455: Automating AI Research.'' \emph{Import AI}, May 4. \url{https://jack-clark.net/2026/05/04/import-ai-455-automating-ai-research/}.}
 
-\bibitem[Comin and Mestieri(2018)]{comin2018}
-Comin, Diego, and Marti Mestieri. 2018.
-``If Technology Has Arrived Everywhere, Why Has Income Diverged?''
-\textit{American Economic Journal: Macroeconomics} 10(3): 137--178.
-\href{https://doi.org/10.1257/mac.20150175}{doi:10.1257/mac.20150175}.
+\refitem{Comin, Diego, and Marti Mestieri. 2018. ``If Technology Has Arrived Everywhere, Why Has Income Diverged?'' \emph{American Economic Journal: Macroeconomics} 10(3): 137--178. \href{https://doi.org/10.1257/mac.20150175}{doi:10.1257/mac.20150175}.}
 
-\bibitem[Davidson et al.(2026)]{davidson2026}
-Davidson, Tom, Basil Halperin, Thomas Houlden, and Anton Korinek. 2026.
-``When Does Automating Research Produce Explosive Growth? Feedback Loops in Innovation Networks.''
-NBER Working Paper 35155.
-\href{https://doi.org/10.3386/w35155}{doi:10.3386/w35155}.
+\refitem{Davidson, Tom, Basil Halperin, Thomas Houlden, and Anton Korinek. 2026. ``When Does Automating AI Research Produce Explosive Growth? Feedback Loops in Innovation Networks.'' NBER Working Paper 35155. \href{https://doi.org/10.3386/w35155}{doi:10.3386/w35155}.}
 
-\bibitem[Erdil et al.(2025)]{erdil2025}
-Erdil, Ege, Andrei Potlogea, Tamay Besiroglu, Edu Roldan, Anson Ho, Jaime Sevilla, Matthew Barnett, Matej Vrzla, and Robert Sandler. 2025.
-``GATE: An Integrated Assessment Model for AI Automation.''
-\href{https://doi.org/10.48550/arXiv.2503.04941}{arXiv:2503.04941}.
+\refitem{Erdil, Ege, Andrei Potlogea, Tamay Besiroglu, Edu Roldan, Anson Ho, Jaime Sevilla, Matthew Barnett, Matej Vrzla, and Robert Sandler. 2025. ``GATE: An Integrated Assessment Model for AI Automation.'' \href{https://arxiv.org/abs/2503.04941}{arXiv:2503.04941}.}
 
-\bibitem[Imas(2026)]{imas2026}
-Imas, Alex. 2026.
-``What Will Be Scarce? The Economics of Structural Change and the Post-Commodity Future of Work.''
-\textit{Ghosts of Electricity}, April 14.
-\url{https://aleximas.substack.com/p/what-will-be-scarce}.
-Companion note: ``Structural Change, AI, and the Relational Sector.''
-\url{https://www.aleximas.com/s/Technical-Note-Structural-Change.pdf}.
+\refitem{Imas, Alex. 2026. ``What Will Be Scarce? The Economics of Structural Change and the Post-Commodity Future of Work.'' \emph{Ghosts of Electricity}, April 14. \url{https://aleximas.substack.com/p/what-will-be-scarce}. Companion note: ``Structural Change, AI, and the Relational Sector.'' \url{https://www.aleximas.com/s/Technical-Note-Structural-Change.pdf}.}
 
-\bibitem[Karnofsky(2021)]{karnofsky2021}
-Karnofsky, Holden. 2021.
-``How to Make the Best of the Most Important Century?'' \textit{Cold Takes}, September 14.
-\url{https://www.cold-takes.com/making-the-best-of-the-most-important-century/}.
+\refitem{Karnofsky, Holden. 2021. ``How to Make the Best of the Most Important Century?'' \emph{Cold Takes}, September 14. \url{https://www.cold-takes.com/making-the-best-of-the-most-important-century/}.}
 
-\bibitem[METR(2026a)]{metr2026a}
-METR. 2026a.
-``Task-Completion Time Horizons of Frontier AI Models.'' Updated May 8, 2026.
-\url{https://metr.org/time-horizons/}.
+\refitem{Korinek, Anton, and Donghyun Suh. 2024. ``Scenarios for the Transition to AGI.'' NBER Working Paper 32255. \href{https://doi.org/10.3386/w32255}{doi:10.3386/w32255}.}
 
-\bibitem[METR(2026b)]{metr2026b}
-METR. 2026b.
-``Time Horizon 1.1.'' January 29, 2026.
-\url{https://metr.org/blog/2026-1-29-time-horizon-1-1/}.
+\refitem{METR. 2026a. ``Task-Completion Time Horizons of Frontier AI Models.'' Updated May 8, 2026. \url{https://metr.org/time-horizons/}.}
 
-\bibitem[Trammell and Korinek(2025)]{trammell2026}
-Trammell, Philip, and Anton Korinek. 2025.
-``Economic Growth under Transformative AI.''
-NBER Working Paper 31815, revised September 2025.
-\href{https://doi.org/10.3386/w31815}{doi:10.3386/w31815}.
+\refitem{METR. 2026b. ``Time Horizon 1.1.'' January 29, 2026. \url{https://metr.org/blog/2026-1-29-time-horizon-1-1/}.}
 
-\bibitem[World Bank(2026)]{worldbank}
-World Bank. 2026. \textit{World Development Indicators}.
-Population: \url{https://data.worldbank.org/indicator/SP.POP.TOTL};
-GDP: \url{https://data.worldbank.org/indicator/NY.GDP.MKTP.CD};
-GDP-per-capita growth: \url{https://data.worldbank.org/indicator/NY.GDP.PCAP.KD.ZG};
-population growth: \url{https://data.worldbank.org/indicator/SP.POP.GROW}.
-Accessed July 2026.
+\refitem{Trammell, Philip, and Anton Korinek. 2026. ``Economic Growth under Transformative AI.'' NBER Working Paper 31815, revised April 2026. \href{https://doi.org/10.3386/w31815}{doi:10.3386/w31815}.}
 
-\bibitem[Zeira(1998)]{zeira1998}
-Zeira, Joseph. 1998.
-``Workers, Machines, and Economic Growth.''
-\textit{Quarterly Journal of Economics} 113(4): 1091--1117.
-\href{https://doi.org/10.1162/003355398555847}{doi:10.1162/003355398555847}.
+\refitem{World Bank. 2026. \emph{World Development Indicators}. Population: \url{https://data.worldbank.org/indicator/SP.POP.TOTL}. GDP: \url{https://data.worldbank.org/indicator/NY.GDP.MKTP.CD}. GDP-per-capita growth: \url{https://data.worldbank.org/indicator/NY.GDP.PCAP.KD.ZG}. Population growth: \url{https://data.worldbank.org/indicator/SP.POP.GROW}. Accessed July 2026.}
 
-\end{thebibliography}
+\refitem{Zeira, Joseph. 1998. ``Workers, Machines, and Economic Growth.'' \emph{Quarterly Journal of Economics} 113(4): 1091--1117. \href{https://doi.org/10.1162/003355398555847}{doi:10.1162/003355398555847}.}
 
 \end{document}
